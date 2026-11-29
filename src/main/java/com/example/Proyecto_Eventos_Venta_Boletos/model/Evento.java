@@ -119,6 +119,11 @@ public class Evento {
                 .sum();
     }
 
+    // true si el organizador ya configuró al menos un tipo de boleto (si no, el evento sale como "Próximamente")
+    public boolean isConBoletos() {
+        return !getTiposBoleto().isEmpty();
+    }
+
     public boolean isDisponible() {
         return getBoletosDisponibles() > 0
                 && estadoEvento != EstadoEventoENUM.AGOTADO
@@ -158,5 +163,3 @@ public class Evento {
         return fechaHoraEvento.format(formatter).toUpperCase();
     }
 }
-
-

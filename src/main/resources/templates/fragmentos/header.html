@@ -13,8 +13,10 @@
         </a>
     </div>
 
-    <!-- Buscador: envía la búsqueda al catálogo (/eventos?q=...) -->
-    <form class="buscador" th:action="@{/eventos}" method="get" role="search">
+    <!-- Buscador: envía la búsqueda al catálogo (/eventos?q=...).
+         comun.js muestra sugerencias mientras se escribe (pide /api/eventos/sugerencias) -->
+    <form class="buscador" th:action="@{/eventos}" method="get" role="search"
+          th:attr="data-url-sugerencias=@{/api/eventos/sugerencias},data-url-evento=@{/venta-boletos}">
         <span class="icono-buscador">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="11" cy="11" r="8"></circle>
@@ -22,7 +24,7 @@
             </svg>
         </span>
         <input type="text" name="q" class="input-buscador" placeholder="Buscar eventos, artistas..." aria-label="Buscar"
-               maxlength="80" th:value="${param.q != null ? param.q[0] : ''}">
+               maxlength="80" autocomplete="off" th:value="${param.q != null ? param.q[0] : ''}">
     </form>
 
     <!-- Categorías: buscan en el catálogo (nombre, descripción, categoría o lugar) -->
@@ -46,10 +48,9 @@
                 <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
             </svg>
         </button>
-        <div id="panel-notificaciones" popover
-             style="position: fixed; inset: auto; top: 70px; right: 24px; margin: 0; width: 280px; padding: 16px; border: 1px solid #e4e6ef; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.12); font-size: 14px; color: #1e1e2d; background: #fff;">
-            <strong style="display: block; margin-bottom: 6px;">Notificaciones</strong>
-            <span style="color: #7e8299;">No tienes notificaciones nuevas.</span>
+        <div id="panel-notificaciones" class="panel-notificaciones" popover>
+            <strong>Notificaciones</strong>
+            <span>No tienes notificaciones nuevas.</span>
         </div>
 
         <!-- Acceso a Mis Boletos -->
@@ -151,8 +152,15 @@
             </svg>
             <span>Crear Evento</span>
         </a>
+        <a th:if="${esOrganizador}" th:href="@{/organizador/perfil}" class="sidebar-item">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                <circle cx="12" cy="7" r="4"></circle>
+            </svg>
+            <span>Mi Perfil</span>
+        </a>
 
-        <a href="#" class="sidebar-item">
+        <a th:href="@{/ayuda}" class="sidebar-item">
             <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <circle cx="12" cy="12" r="10"></circle>
                 <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
@@ -162,8 +170,8 @@
         </a>
 
         <!-- Cerrar sesión (Spring Security exige POST con token CSRF; th:action lo agrega solo) -->
-        <form th:if="${sesionActiva}" th:action="@{/logout}" method="post" style="margin: 0;">
-            <button type="submit" class="sidebar-item" style="width: 100%; background: none; border: none; cursor: pointer; font-family: inherit; text-align: left;">
+        <form th:if="${sesionActiva}" th:action="@{/logout}" method="post" class="form-cerrar-sesion">
+            <button type="submit" class="sidebar-item btn-cerrar-sesion">
                 <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
                     <polyline points="16 17 21 12 16 7"></polyline>

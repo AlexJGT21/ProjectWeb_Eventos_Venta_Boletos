@@ -20,15 +20,16 @@ el catálogo y compran sus boletos.
 
 ## Configuración
 
-Las credenciales de la base de datos están en `src/main/resources/application.properties`:
+El usuario y la contraseña de MySQL se leen de las variables de entorno `DB_USER` y `DB_PASSWORD`
+(ver `src/main/resources/application.properties`). Si no existen, se usan `root` / `123`.
 
-```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/konticket_db?serverTimezone=UTC&createDatabaseIfNotExist=true
-spring.datasource.username=root
-spring.datasource.password=123
-```
+Para usar tus propias credenciales sin modificar el archivo:
 
-Ajusta usuario y contraseña a tu instalación local (no subas tus credenciales personales al repositorio).
+- **IntelliJ IDEA:** *Run → Edit Configurations… → Environment variables* y agrega
+  `DB_USER=root;DB_PASSWORD=tu_contraseña`.
+- **Terminal (Linux / macOS / Git Bash):** `DB_PASSWORD=tu_contraseña ./mvnw spring-boot:run`
+- **PowerShell:** `$env:DB_PASSWORD="tu_contraseña"; .\mvnw.cmd spring-boot:run`
+
 La base `konticket_db` y sus tablas se crean automáticamente al iniciar la aplicación.
 
 ## Ejecución
@@ -41,20 +42,28 @@ La base `konticket_db` y sus tablas se crean automáticamente al iniciar la apli
 mvnw.cmd spring-boot:run
 ```
 
-La aplicación queda disponible en http://localhost:8080 
-Ademas de crearse un organizador por defecto con los datos
-correo : organizador@konticket.mx
-contraseña : Konticket123
+La aplicación queda disponible en http://localhost:8080
+
+Al iniciar se crea un organizador por defecto:
+
+- correo: `organizador@konticket.mx`
+- contraseña: `Konticket123`
+
+Los asistentes (compradores) crean su cuenta en `/registro`. Las contraseñas de organizadores y
+asistentes se guardan cifradas con BCrypt.
 
 ## Pantallas principales
 
-| Ruta                          | Descripción                                      |
-|-------------------------------|--------------------------------------------------|
-| `/`                           | Catálogo de eventos                              |
-| `/venta-boletos?id={id}`      | Selección y compra de boletos                    |
-| `/mis-boletos`                | Boletos del asistente                            |
-| `/organizador/panel`          | Panel del organizador con métricas e inventario  |
-| `/organizador/evento/nuevo`   | Formulario para crear eventos                    |
+| Ruta                          | Descripción                                                        |
+|-------------------------------|--------------------------------------------------------------------|
+| `/`                           | Catálogo de eventos                                                |
+| `/venta-boletos?id={id}`      | Selección y compra de boletos                                      |
+| `/user-login`                 | Inicio de sesión (organizadores y asistentes)                      |
+| `/registro`                   | Registro de cuenta de asistente                                    |
+| `/mis-boletos`                | Boletos del asistente (o búsqueda por correo y código de pedido)   |
+| `/organizador/panel`          | Panel del organizador con métricas e inventario                    |
+| `/organizador/evento/nuevo`   | Formulario para crear eventos                                      |
+| `/organizador/perfil`         | Perfil del organizador (datos y contraseña)                        |
 
 ## Estructura del proyecto
 

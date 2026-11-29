@@ -21,4 +21,6 @@ public class CurvaVentasDTO {
     private int maximoDiario;
     private int dias;
     private List<String> etiquetas;
+    private List<Integer> ventasPorDia;  // boletos vendidos cada día (para el tooltip de la gráfica)
+    private List<String> fechasPorDia;   // fecha de cada día, en el mismo orden ("28 nov")
 }

@@ -5,10 +5,12 @@ import com.example.Proyecto_Eventos_Venta_Boletos.EstadosENUM.EstadoEventoENUM;
 import com.example.Proyecto_Eventos_Venta_Boletos.dto.CurvaVentasDTO;
 import com.example.Proyecto_Eventos_Venta_Boletos.dto.InventarioBoletoDTO;
 import com.example.Proyecto_Eventos_Venta_Boletos.dto.MetricasOrganizadorDTO;
+import com.example.Proyecto_Eventos_Venta_Boletos.model.Asistente;
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Boleto;
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Compra;
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Evento;
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Organizador;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.AsistenteRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.repository.BoletoRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.repository.CompraRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.repository.EventoRepository;
@@ -38,16 +40,18 @@ public class OrganizadorService {
     private final EventoRepository eventoRepository;
     private final CompraRepository compraRepository;
     private final BoletoRepository boletoRepository;
+    private final AsistenteRepository asistenteRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Autowired
     public OrganizadorService(OrganizadorRepository organizadorRepository, EventoRepository eventoRepository,
                               CompraRepository compraRepository, BoletoRepository boletoRepository,
-                              PasswordEncoder passwordEncoder) {
+                              AsistenteRepository asistenteRepository, PasswordEncoder passwordEncoder) {
         this.organizadorRepository = organizadorRepository;
         this.eventoRepository = eventoRepository;
         this.compraRepository = compraRepository;
         this.boletoRepository = boletoRepository;
+        this.asistenteRepository = asistenteRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -69,15 +73,54 @@ public class OrganizadorService {
                 .orElseThrow(() -> new IllegalArgumentException("Organizador no encontrado"));
     }
 
-    public Organizador actualizarPerfil(Long id, Organizador datosActualizados) {
+    /**
+     * Actualiza nombre, correo y teléfono. La contraseña solo cambia si se escribe una nueva,
+     * y para eso se pide la contraseña actual. Las reglas que no se cumplen lanzan
+     * IllegalStateException con el mensaje para el formulario.
+     */
+    @Transactional
+    public Organizador actualizarPerfil(Long id, Organizador datosActualizados,
+                                        String contraseniaActual, String confirmarContrasenia) {
         Organizador organizador = obtenerPorId(id);
-        organizador.setNombre(datosActualizados.getNombre());
-        organizador.setCorreo(datosActualizados.getCorreo());
-        organizador.setTelefono(datosActualizados.getTelefono());
+        String nombre = datosActualizados.getNombre() == null ? "" : datosActualizados.getNombre().trim();
+        String correo = datosActualizados.getCorreo() == null ? "" : datosActualizados.getCorreo().trim().toLowerCase(Locale.ROOT);
+        String telefono = datosActualizados.getTelefono() == null ? "" : datosActualizados.getTelefono().trim();
+        String nuevaContrasenia = datosActualizados.getContrasenia();
 
-        if (datosActualizados.getContrasenia() != null && !datosActualizados.getContrasenia().isEmpty()) {
-            organizador.setContrasenia(passwordEncoder.encode(datosActualizados.getContrasenia()));
+        if (nombre.length() < 2 || nombre.length() > 50) {
+            throw new IllegalStateException("El nombre debe tener entre 2 y 50 caracteres.");
         }
+        if (!correo.matches("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")) {
+            throw new IllegalStateException("El correo electrónico no es válido.");
+        }
+        if (!telefono.replaceAll("[\\s()-]", "").matches("^\\+?[0-9]{10,13}$")) {
+            throw new IllegalStateException("Escribe un teléfono de 10 dígitos.");
+        }
+        // El correo es el usuario para iniciar sesión: no puede repetirse
+        boolean correoOcupado = organizadorRepository.findByCorreo(correo)
+                .filter(otro -> !otro.getId().equals(organizador.getId()))
+                .isPresent()
+                || asistenteRepository.findByCorreo(correo).filter(Asistente::isCuentaActiva).isPresent();
+        if (correoOcupado) {
+            throw new IllegalStateException("Ese correo ya lo usa otra cuenta.");
+        }
+
+        if (nuevaContrasenia != null && !nuevaContrasenia.isEmpty()) {
+            if (contraseniaActual == null || !passwordEncoder.matches(contraseniaActual, organizador.getContrasenia())) {
+                throw new IllegalStateException("La contraseña actual no es correcta.");
+            }
+            if (nuevaContrasenia.length() < 8 || nuevaContrasenia.length() > 64) {
+                throw new IllegalStateException("La nueva contraseña debe tener entre 8 y 64 caracteres.");
+            }
+            if (!nuevaContrasenia.equals(confirmarContrasenia)) {
+                throw new IllegalStateException("Las contraseñas nuevas no coinciden.");
+            }
+            organizador.setContrasenia(passwordEncoder.encode(nuevaContrasenia)); // BCrypt
+        }
+
+        organizador.setNombre(nombre);
+        organizador.setCorreo(correo);
+        organizador.setTelefono(telefono);
         return organizadorRepository.save(organizador);
     }
 
@@ -155,10 +198,18 @@ public class OrganizadorService {
 
         try {
             if (imagenFile != null && !imagenFile.isEmpty()) {
-                evento.setImagenEvento(imagenFile.getBytes());
+                byte[] imagen = imagenFile.getBytes();
+                if (!esImagenValida(imagen)) {
+                    throw new IllegalStateException("La imagen del evento debe ser un archivo JPG, PNG, GIF o WEBP.");
+                }
+                evento.setImagenEvento(imagen);
             }
             if (croquisFile != null && !croquisFile.isEmpty()) {
-                evento.setCroquis(croquisFile.getBytes());
+                byte[] croquis = croquisFile.getBytes();
+                if (!esImagenValida(croquis)) {
+                    throw new IllegalStateException("El croquis debe ser un archivo JPG, PNG, GIF o WEBP.");
+                }
+                evento.setCroquis(croquis);
             }
         } catch (IOException e) {
             throw new RuntimeException("Error al procesar las imágenes del evento", e);
@@ -277,16 +328,24 @@ public class OrganizadorService {
         }
     }
 
+    @Transactional
     public void eliminarEvento(Long eventoId, Long organizadorId) {
         Evento evento = eventoRepository.findById(eventoId)
                 .orElseThrow(() -> new IllegalArgumentException("Evento no encontrado"));
 
         // Regla de negocio: Validar que el evento pertenezca a este organizador
-        if (evento.getOrganizador().getId().equals(organizadorId)) {
-            eventoRepository.delete(evento);
-        } else {
+        if (!evento.getOrganizador().getId().equals(organizadorId)) {
             throw new SecurityException("No tienes permiso para eliminar este evento");
         }
+
+        // Regla de negocio: con boletos vendidos no se borra (se perderían los boletos de los asistentes)
+        boolean tieneVentas = evento.isConVentas()
+                || (evento.getBoletos() != null && evento.getBoletos().stream().anyMatch(b -> !b.isTipo()));
+        if (tieneVentas) {
+            throw new IllegalStateException("No puedes eliminar «" + evento.getNombre()
+                    + "» porque ya tiene boletos vendidos. Si ya no se realizará, edítalo y cambia su estado a Cancelado.");
+        }
+        eventoRepository.delete(evento);
     }
 
     // --- Métricas e Inventario (Panel del Organizador) ---
@@ -318,7 +377,8 @@ public class OrganizadorService {
                 double precio = boleto.getPrecio() != null ? boleto.getPrecio() : 0.0;
 
                 double porcentaje = capacidad > 0 ? (vendidos * 100.0 / capacidad) : 0.0;
-                double ingreso = vendidos * precio;
+                // Con el precio al que se vendió cada boleto (si el organizador cambió el precio después, no afecta)
+                double ingreso = ingresoDeTipo(evento, boleto);
 
                 String estado;
                 if (capacidad > 0 && vendidos >= capacidad) {
@@ -367,10 +427,12 @@ public class OrganizadorService {
 
             for (Boleto boleto : evento.getTiposBoleto()) {
                 int vendidos = boleto.getCantidadVendida() != null ? boleto.getCantidadVendida() : 0;
-                double precio = boleto.getPrecio() != null ? boleto.getPrecio() : 0.0;
                 boletosVendidos += vendidos;
-                ingresosTotales += vendidos * precio;
             }
+            // Suma del precio al que realmente se vendió cada boleto
+            ingresosTotales += boletosVendidosDe(evento).stream()
+                    .mapToDouble(b -> b.getPrecio() != null ? b.getPrecio() : 0.0)
+                    .sum();
         }
 
         int boletosRestantes = Math.max(capacidadTotal - boletosVendidos, 0);
@@ -385,6 +447,41 @@ public class OrganizadorService {
                 .porcentajeOcupacion(porcentajeOcupacion)
                 .ticketPromedio(ticketPromedio)
                 .build();
+    }
+
+    /**
+     * Revisa los primeros bytes del archivo (su "firma"), no solo la extensión ni el tipo que dice el
+     * navegador, que se pueden falsificar. Acepta JPG, PNG, GIF y WEBP: los mismos que sabe servir
+     * EventoController.respuestaImagen.
+     */
+    private static boolean esImagenValida(byte[] archivo) {
+        if (archivo == null || archivo.length < 12) {
+            return false;
+        }
+        boolean jpg = (archivo[0] & 0xFF) == 0xFF && (archivo[1] & 0xFF) == 0xD8 && (archivo[2] & 0xFF) == 0xFF;
+        boolean png = (archivo[0] & 0xFF) == 0x89 && archivo[1] == 'P' && archivo[2] == 'N' && archivo[3] == 'G';
+        boolean gif = archivo[0] == 'G' && archivo[1] == 'I' && archivo[2] == 'F' && archivo[3] == '8';
+        boolean webp = archivo[0] == 'R' && archivo[1] == 'I' && archivo[2] == 'F' && archivo[3] == 'F'
+                && archivo[8] == 'W' && archivo[9] == 'E' && archivo[10] == 'B' && archivo[11] == 'P';
+        return jpg || png || gif || webp;
+    }
+
+    // Boletos ya vendidos del evento (los que tienen compra), sin los tipos de boleto
+    private static List<Boleto> boletosVendidosDe(Evento evento) {
+        if (evento.getBoletos() == null) return List.of();
+        return evento.getBoletos().stream().filter(b -> !b.isTipo()).toList();
+    }
+
+    /**
+     * Dinero que ha generado un tipo de boleto: suma el precio guardado en cada boleto vendido de ese tipo.
+     * Los boletos vendidos copian el nombre de su tipo, y ese nombre no se puede cambiar cuando ya hay ventas.
+     */
+    private static double ingresoDeTipo(Evento evento, Boleto tipo) {
+        String nombreTipo = MapaRecinto.normalizar(tipo.getTipoNombre());
+        return boletosVendidosDe(evento).stream()
+                .filter(b -> MapaRecinto.normalizar(b.getTipoNombre()).equals(nombreTipo))
+                .mapToDouble(b -> b.getPrecio() != null ? b.getPrecio() : 0.0)
+                .sum();
     }
 
     /** Días que faltan para el próximo evento (o null si no hay eventos futuros). */
@@ -446,7 +543,15 @@ public class OrganizadorService {
         DateTimeFormatter formato = DateTimeFormatter.ofPattern("dd MMM", Locale.forLanguageTag("es-MX"));
         List<String> etiquetas = List.of(inicio.format(formato), inicio.plusDays(dias / 2).format(formato), hoy.format(formato));
 
-        return new CurvaVentasDTO(linea.toString(), area, total, maximo, dias, etiquetas);
+        // Valores de cada día para el tooltip de la gráfica (panel-organizador.js)
+        List<Integer> ventas = new ArrayList<>();
+        List<String> fechas = new ArrayList<>();
+        for (int i = 0; i < dias; i++) {
+            ventas.add(ventasPorDia[i]);
+            fechas.add(inicio.plusDays(i).format(formato));
+        }
+
+        return new CurvaVentasDTO(linea.toString(), area, total, maximo, dias, etiquetas, ventas, fechas);
     }
 
     /** Reporte CSV del inventario y las métricas (abre directo en Excel; incluye BOM para los acentos). */

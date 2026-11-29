@@ -1,68 +1,4 @@
-/* FUENTE DISPLAY (MuseoModerno - Variable) */
-@font-face {
-    font-family: 'MuseoModerno';
-    src: url('../fonts/MuseoModerno-VariableFont_wght.ttf') format('truetype');
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'MuseoModerno';
-    src: url('../fonts/MuseoModerno-Italic-VariableFont_wght.ttf') format('truetype');
-    font-weight: 100 900;
-    font-style: italic;
-    font-display: swap;
-}
-
-/* FUENTE HEADLINE (Myriad Pro Bold) */
-@font-face {
-    font-family: 'Myriad Pro Bold';
-    src: url('../fonts/MYRIADPRO-BOLD.otf') format('opentype'),
-    url('../fonts/MYRIADPRO-BOLD.ttf') format('truetype');
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Montserrat';
-    src: url('../fonts/Montserrat-VariableFont_wght.ttf') format('truetype');
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Montserrat';
-    src: url('../fonts/Montserrat-Italic-VariableFont_wght.ttf') format('truetype');
-    font-weight: 100 900;
-    font-style: italic;
-    font-display: swap;
-}
-
-:root {
-    /* --- Paleta Oficial de Marca (Konticket) --- */
-    --color-primary: #0A1547;        /* Azul Oscuro Primario */
-    --color-accent: #E6005C;         /* Rosa Neón de Acento / Destacado */
-    --color-secondary-pink: #FFC0FE; /* Rosa Pastel Secundario */
-    --color-white: #FFFFFF;          /* Blanco Secundario */
-    --color-dark: #000000;           /* Negro / Colores de Estado */
-
-    /* --- Neutros y Superficies --- */
-    --color-bg-light: #F3F3F8;
-    --color-bg-hover: #F9FAFB;
-    --color-text-main: #1A1A1A;
-    --color-text-dark: #111827;
-    --color-text-muted: #8E8E93;
-    --color-text-subtle: #6B7280;
-    --color-overlay: rgba(0, 0, 0, 0.3);
-    --color-border: #E5E7EB;
-
-    --font-display: 'MuseoModerno', sans-serif;
-    --font-heading: 'Myriad Pro Bold', sans-serif;
-    --font-body: 'Montserrat', sans-serif;
-}
+/* Fuentes y variables de marca: base.css (se carga antes que este archivo) */
 
 * {
     box-sizing: border-box;
@@ -847,4 +783,99 @@ input[type="radio"]:checked + .radio-custom::after {
     }
 }
 
+/* ---TEMPORIZADOR Y VALIDACIÓN DE TARJETA (form-compra.js)--- */
 
+/* Tiempo restante para pagar: dígitos del mismo ancho para que el texto no "brinque" */
+.timer-countdown {
+    font-variant-numeric: tabular-nums;
+    min-width: 3.2em;
+}
+
+/* Último minuto */
+.timer-alert-box.timer-urgente {
+    background-color: #FEE2E2;
+    border-color: #FCA5A5;
+    color: #B91C1C;
+    animation: timer-parpadeo 1s ease-in-out infinite;
+}
+
+/* Tiempo agotado */
+.timer-alert-box.timer-agotado {
+    background-color: #F3F4F6;
+    border-color: #D1D5DB;
+    color: var(--color-text-subtle);
+}
+
+@keyframes timer-parpadeo {
+    50% { box-shadow: 0 0 0 4px rgba(220, 38, 38, 0.15); }
+}
+
+/* Marca de tarjeta detectada */
+.badge-card {
+    transition: opacity 0.2s, background-color 0.2s, color 0.2s;
+}
+
+.badge-card.marca-activa {
+    background: var(--color-accent);
+    color: var(--color-white);
+}
+
+.badge-card.marca-atenuada {
+    opacity: 0.35;
+}
+
+/* Errores debajo de los campos de la tarjeta */
+.form-group input.campo-invalido {
+    border-color: #DC2626;
+    background-color: #FEF2F2;
+}
+
+.campo-error {
+    display: block;
+    min-height: 1em;
+    margin-top: 4px;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: #DC2626;
+}
+
+.campo-error:empty {
+    display: none;
+}
+
+/* Botón de pagar desactivado (enviando o tiempo agotado) */
+.btn-primary-checkout:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .timer-alert-box.timer-urgente {
+        animation: none;
+    }
+}
+
+/* Botón "¿Qué es?" del CVV y su explicación (form-compra.js) */
+button.help-link {
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    font-family: inherit;
+}
+
+button.help-link:hover {
+    text-decoration: underline;
+}
+
+.ayuda-cvv {
+    display: block;
+    margin-top: 6px;
+    font-size: 0.72rem;
+    color: var(--color-text-subtle);
+    line-height: 1.4;
+}
+
+.ayuda-cvv[hidden] {
+    display: none;
+}

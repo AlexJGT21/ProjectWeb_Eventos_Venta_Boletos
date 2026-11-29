@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Konticket - Mi Perfil de Organizador</title>
+    <!-- Fuentes y colores de marca compartidos (se carga antes que el CSS de la página) -->
+    <link rel="stylesheet" th:href="@{/css/base.css}" href="/css/base.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" th:href="@{/css/panelOrganizador.css}" href="/css/panelOrganizador.css">
+    <link rel="stylesheet" th:href="@{/css/menu-lateral.css}" href="/css/menu-lateral.css">
+    <link rel="stylesheet" th:href="@{/css/perfilOrganizador.css}" href="/css/perfilOrganizador.css">
+    <!-- comun.js: buscador con sugerencias, menú lateral (Esc) y confirmaciones -->
+    <script th:src="@{/js/comun.js}" src="/js/comun.js" defer></script>
+</head>
+<body>
+
+    <!-- Checkbox oculto que controla el menú lateral del fragmento -->
+    <input type="checkbox" id="profile-menu-toggle" class="menu-toggle-checkbox">
+
+    <!-- Overlay oscuro para cerrar el menú al hacer clic fuera -->
+    <label for="profile-menu-toggle" class="sidebar-overlay"></label>
+
+    <main class="main-content">
+        <header th:replace="~{fragmentos/header :: main-header}"></header>
+
+        <div class="dashboard-container perfil-container">
+
+            <div class="dashboard-header-row">
+                <div class="title-block">
+                    <span class="text-pink text-xs fw-bold">● CUENTA DE ORGANIZADOR</span>
+                    <h1>Mi Perfil</h1>
+                    <p class="text-light-gray text-sm">Actualiza tus datos de contacto y la contraseña con la que inicias sesión.</p>
+                </div>
+            </div>
+
+            <div class="aviso-panel" th:if="${param.exito != null}"><i class="fas fa-check-circle"></i> Tus datos se guardaron.</div>
+            <div class="aviso-panel aviso-panel-error" th:if="${errorMessage}"><i class="fas fa-exclamation-circle"></i> <span th:text="${errorMessage}">Error</span></div>
+
+            <div class="perfil-grid">
+
+                <!-- Resumen de la cuenta -->
+                <aside class="card perfil-resumen">
+                    <div class="perfil-avatar" th:text="${#strings.substring(organizador.nombre, 0, 1)}">O</div>
+                    <h3 class="perfil-nombre" th:text="${organizador.nombre}">Organizador</h3>
+                    <span class="text-light-gray text-sm" th:text="${organizador.correo}">correo@konticket.mx</span>
+                    <div class="perfil-dato">
+                        <span class="text-xs text-light-gray">EVENTOS PUBLICADOS</span>
+                        <strong th:text="${totalEventos}">0</strong>
+                    </div>
+                    <a class="btn-outline perfil-link" th:href="@{/organizador/panel}"><i class="fas fa-chart-pie"></i> Ir a mi panel</a>
+                </aside>
+
+                <!-- Formulario de datos y contraseña -->
+                <form class="card perfil-form" th:action="@{/organizador/perfil/actualizar}" method="post" th:object="${organizador}">
+                    <h3><i class="fas fa-user text-pink"></i> Datos de contacto</h3>
+
+                    <div class="form-group">
+                        <label for="nombre">Nombre o razón social</label>
+                        <input type="text" id="nombre" th:field="*{nombre}" required minlength="2" maxlength="50">
+                    </div>
+
+                    <div class="perfil-fila">
+                        <div class="form-group">
+                            <label for="correo">Correo electrónico (con él inicias sesión)</label>
+                            <input type="email" id="correo" th:field="*{correo}" required maxlength="100" autocomplete="email">
+                        </div>
+                        <div class="form-group">
+                            <label for="telefono">Teléfono</label>
+                            <input type="tel" id="telefono" th:field="*{telefono}" required pattern="[0-9 ()+-]{10,17}" maxlength="17" autocomplete="tel">
+                        </div>
+                    </div>
+                    <p class="perfil-nota">Si cambias tu correo se cerrará la sesión para que entres con el nuevo.</p>
+
+                    <h3 class="perfil-subtitulo"><i class="fas fa-lock text-pink"></i> Cambiar contraseña <span class="text-xs text-light-gray">(opcional)</span></h3>
+
+                    <div class="form-group">
+                        <label for="contraseniaActual">Contraseña actual</label>
+                        <input type="password" id="contraseniaActual" name="contraseniaActual" maxlength="64" autocomplete="current-password">
+                    </div>
+
+                    <div class="perfil-fila">
+                        <div class="form-group">
+                            <label for="contrasenia">Nueva contraseña</label>
+                            <!-- Sin th:field para no reenviar el hash guardado; vacío = no se cambia -->
+                            <input type="password" id="contrasenia" name="contrasenia" minlength="8" maxlength="64" autocomplete="new-password">
+                        </div>
+                        <div class="form-group">
+                            <label for="confirmarContrasenia">Confirmar nueva contraseña</label>
+                            <input type="password" id="confirmarContrasenia" name="confirmarContrasenia" minlength="8" maxlength="64" autocomplete="new-password">
+                        </div>
+                    </div>
+
+                    <button type="submit" class="btn-submit"><i class="fas fa-save"></i> GUARDAR CAMBIOS</button>
+                </form>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- Menú lateral compartido (fragmentos/header.html) -->
+    <aside th:replace="~{fragmentos/header :: perfil-sidebar}"></aside>
+
+</body>
+</html>

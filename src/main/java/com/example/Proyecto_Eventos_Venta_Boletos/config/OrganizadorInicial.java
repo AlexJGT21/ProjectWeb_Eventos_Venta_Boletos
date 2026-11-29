@@ -3,6 +3,7 @@ package com.example.Proyecto_Eventos_Venta_Boletos.config;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -14,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
  * si el registro no tiene una.
  */
 @Component
+@Order(1) // antes que EventosIniciales, que le crea eventos de prueba a este organizador
 public class OrganizadorInicial implements CommandLineRunner {
 
     private static final String CONTRASENIA_INICIAL = "Konticket123";

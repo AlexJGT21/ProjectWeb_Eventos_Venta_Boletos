@@ -26,7 +26,8 @@ public class Asistente {
     @Column(name = "telefono", nullable = false)
     private String telefono;
 
-    @Column(name = "correo", nullable = false)
+    // Un asistente por correo (las compras sin cuenta reutilizan el mismo registro)
+    @Column(name = "correo", nullable = false, unique = true)
     private String correo;
 
     @Column(name = "contrasenia", nullable = false)
@@ -34,6 +35,15 @@ public class Asistente {
 
     @Column(name = "fechaNacimiento")
     private LocalDate fechaNacimiento;
+
+    // true cuando la persona creó su cuenta en /registro. Las cuentas que se crean solas
+    // al comprar sin registrarse quedan en false/null y no pueden iniciar sesión hasta registrarse.
+    @Column(name = "registrado")
+    private Boolean registrado;
+
+    public boolean isCuentaActiva() {
+        return Boolean.TRUE.equals(registrado);
+    }
 
     //LADO INVERSO
     @OneToMany(mappedBy = "asistente", cascade = CascadeType.ALL)
@@ -48,12 +58,8 @@ public class Asistente {
                 ", correo='" + correo + '\'' +
                 ", contrasenia='" + contrasenia + '\'' +
                 ", fechaNacimiento=" + fechaNacimiento +
+                ", registrado=" + registrado +
                 '}';
     }
 
 }
-
-
-
-
-

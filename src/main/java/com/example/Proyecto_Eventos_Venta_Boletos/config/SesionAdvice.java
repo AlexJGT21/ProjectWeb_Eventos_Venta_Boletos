@@ -1,6 +1,8 @@
 package com.example.Proyecto_Eventos_Venta_Boletos.config;
 
+import com.example.Proyecto_Eventos_Venta_Boletos.model.Asistente;
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Organizador;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.AsistenteRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.repository.OrganizadorRepository;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.core.Authentication;
@@ -10,15 +12,17 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 
 /**
  * Datos de la sesión disponibles en todas las vistas, para que el header y el menú
- * lateral (fragmentos/header.html) sepan si hay alguien con sesión y si es organizador.
+ * lateral (fragmentos/header.html) sepan si hay alguien con sesión y si es organizador o asistente.
  */
 @ControllerAdvice
 public class SesionAdvice {
 
     private final OrganizadorRepository organizadorRepository;
+    private final AsistenteRepository asistenteRepository;
 
-    public SesionAdvice(OrganizadorRepository organizadorRepository) {
+    public SesionAdvice(OrganizadorRepository organizadorRepository, AsistenteRepository asistenteRepository) {
         this.organizadorRepository = organizadorRepository;
+        this.asistenteRepository = asistenteRepository;
     }
 
     private Authentication autenticacion() {
@@ -41,6 +45,13 @@ public class SesionAdvice {
                 .anyMatch(a -> "ROLE_ORGANIZADOR".equals(a.getAuthority()));
     }
 
+    @ModelAttribute("esAsistente")
+    public boolean esAsistente() {
+        Authentication auth = autenticacion();
+        return auth != null && auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ASISTENTE".equals(a.getAuthority()));
+    }
+
     @ModelAttribute("usuarioCorreo")
     public String usuarioCorreo() {
         Authentication auth = autenticacion();
@@ -55,6 +66,7 @@ public class SesionAdvice {
         }
         return organizadorRepository.findByCorreo(auth.getName())
                 .map(Organizador::getNombre)
+                .or(() -> asistenteRepository.findByCorreo(auth.getName()).map(Asistente::getNombre))
                 .orElse(auth.getName());
     }
 }
