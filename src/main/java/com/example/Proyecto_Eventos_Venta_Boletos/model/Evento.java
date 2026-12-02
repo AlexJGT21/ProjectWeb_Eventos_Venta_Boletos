@@ -124,6 +124,22 @@ public class Evento {
         return !getTiposBoleto().isEmpty();
     }
 
+    // Boletos vendidos sumando todos los tipos (tabla de eventos del administrador)
+    public Integer getBoletosVendidos() {
+        return getTiposBoleto().stream()
+                .mapToInt(b -> b.getCantidadVendida() != null ? b.getCantidadVendida() : 0)
+                .sum();
+    }
+
+    public boolean isCancelado() {
+        return estadoEvento == EstadoEventoENUM.CANCELADO;
+    }
+
+    // true si la fecha del evento ya pasó
+    public boolean isFinalizado() {
+        return fechaHoraEvento != null && fechaHoraEvento.isBefore(LocalDateTime.now());
+    }
+
     public boolean isDisponible() {
         return getBoletosDisponibles() > 0
                 && estadoEvento != EstadoEventoENUM.AGOTADO
@@ -159,7 +175,7 @@ public class Evento {
 
     public String getFecha() {
         if (fechaHoraEvento == null) return "";
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("EEE dd MMM", new Locale("es", "ES"));
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("EEE dd MMM", Locale.forLanguageTag("es-MX"));
         return fechaHoraEvento.format(formatter).toUpperCase();
     }
 }

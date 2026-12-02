@@ -23,7 +23,8 @@
 /* Formulario */
 .perfil-form .form-group input[type="email"],
 .perfil-form .form-group input[type="tel"],
-.perfil-form .form-group input[type="password"] {
+.perfil-form .form-group input[type="password"],
+.perfil-form .form-group input[type="date"] {
     width: 100%; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px;
     background: #f9f9f9; font-size: 14px; outline: none;
 }

@@ -9,7 +9,3 @@ public enum EstadoEventoENUM {
     CANCELADO,
     AGOTADO
 }
-
-
-
-

@@ -255,6 +255,18 @@ public class CompraService {
     @Transactional
     public Compra registrarCompra(Long eventoId, Long tipoId, String asientos, Integer cantidad,
                                   String nombreTitular, String correo, String telefono, String metodoPago) {
+        return registrarCompra(eventoId, tipoId, asientos, cantidad, nombreTitular, correo, telefono, metodoPago,
+                LocalDateTime.now());
+    }
+
+    /**
+     * Igual que la anterior pero con la fecha de compra indicada. La usan los datos de prueba
+     * (config/DatosPrueba) para repartir las ventas en varios días y que la gráfica del panel se vea.
+     */
+    @Transactional
+    public Compra registrarCompra(Long eventoId, Long tipoId, String asientos, Integer cantidad,
+                                  String nombreTitular, String correo, String telefono, String metodoPago,
+                                  LocalDateTime fechaCompra) {
         String nombre = nombreTitular == null ? "" : nombreTitular.trim().replaceAll("\\s+", " ");
         String correoNormalizado = correo == null ? "" : correo.trim().toLowerCase(Locale.ROOT);
         if (nombre.length() < 3) {
@@ -288,7 +300,7 @@ public class CompraService {
 
         Compra compra = Compra.builder()
                 .asistente(asistente)
-                .fechaHora(LocalDateTime.now())
+                .fechaHora(fechaCompra != null ? fechaCompra : LocalDateTime.now())
                 .totalVendidos(resumen.getCantidad())
                 .montoTotal(resumen.getTotal().doubleValue())
                 .codigoPedido(generarCodigoPedido())

@@ -7,8 +7,8 @@ import java.util.Optional;
 
 @Repository
 public interface OrganizadorRepository extends JpaRepository<Organizador, Long> {
-    // Te servirá más adelante cuando implementes Spring Security real
+    // El correo es el usuario con el que inicia sesión (ver UsuarioDetailsService)
     Optional<Organizador> findByCorreo(String correo);
+
+    boolean existsByCorreo(String correo);
 }
-
-

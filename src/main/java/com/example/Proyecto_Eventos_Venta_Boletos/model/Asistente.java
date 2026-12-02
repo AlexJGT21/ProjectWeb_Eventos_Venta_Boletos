@@ -56,7 +56,6 @@ public class Asistente {
                 ", nombre='" + nombre + '\'' +
                 ", telefono='" + telefono + '\'' +
                 ", correo='" + correo + '\'' +
-                ", contrasenia='" + contrasenia + '\'' +
                 ", fechaNacimiento=" + fechaNacimiento +
                 ", registrado=" + registrado +
                 '}';

@@ -1,6 +1,5 @@
 package com.example.Proyecto_Eventos_Venta_Boletos;
 
-import com.example.Proyecto_Eventos_Venta_Boletos.model.ArtistaEvento;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
@@ -11,6 +10,3 @@ public class ProyectoEventosVentaBoletosApplication {
 		SpringApplication.run(ProyectoEventosVentaBoletosApplication.class, args);
 	}
 }
-
-
-

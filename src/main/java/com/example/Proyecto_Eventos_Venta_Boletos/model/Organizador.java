@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -34,6 +35,8 @@ public class Organizador {
     @Column(name = "contrasenia")
     private String contrasenia;
 
+    // Formato del <input type="date"> del perfil (yyyy-MM-dd)
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
     @Column(name = "fechaNacimiento")
     private LocalDate fechaNacimiento;
 
@@ -48,7 +51,6 @@ public class Organizador {
                 ", nombre='" + nombre + '\'' +
                 ", telefono='" + telefono + '\'' +
                 ", correo='" + correo + '\'' +
-                ", contrasenia='" + contrasenia + '\'' +
                 ", fechaNacimiento=" + fechaNacimiento +
                 '}';
     }

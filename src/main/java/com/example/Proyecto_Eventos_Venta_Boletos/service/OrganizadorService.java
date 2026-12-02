@@ -10,6 +10,7 @@ import com.example.Proyecto_Eventos_Venta_Boletos.model.Boleto;
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Compra;
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Evento;
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Organizador;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.AdministradorRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.repository.AsistenteRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.repository.BoletoRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.repository.CompraRepository;
@@ -41,17 +42,20 @@ public class OrganizadorService {
     private final CompraRepository compraRepository;
     private final BoletoRepository boletoRepository;
     private final AsistenteRepository asistenteRepository;
+    private final AdministradorRepository administradorRepository;
     private final PasswordEncoder passwordEncoder;
 
     @Autowired
     public OrganizadorService(OrganizadorRepository organizadorRepository, EventoRepository eventoRepository,
                               CompraRepository compraRepository, BoletoRepository boletoRepository,
-                              AsistenteRepository asistenteRepository, PasswordEncoder passwordEncoder) {
+                              AsistenteRepository asistenteRepository, AdministradorRepository administradorRepository,
+                              PasswordEncoder passwordEncoder) {
         this.organizadorRepository = organizadorRepository;
         this.eventoRepository = eventoRepository;
         this.compraRepository = compraRepository;
         this.boletoRepository = boletoRepository;
         this.asistenteRepository = asistenteRepository;
+        this.administradorRepository = administradorRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -74,7 +78,7 @@ public class OrganizadorService {
     }
 
     /**
-     * Actualiza nombre, correo y teléfono. La contraseña solo cambia si se escribe una nueva,
+     * Actualiza nombre, correo, teléfono y fecha de nacimiento. La contraseña solo cambia si se escribe una nueva,
      * y para eso se pide la contraseña actual. Las reglas que no se cumplen lanzan
      * IllegalStateException con el mensaje para el formulario.
      */
@@ -96,11 +100,15 @@ public class OrganizadorService {
         if (!telefono.replaceAll("[\\s()-]", "").matches("^\\+?[0-9]{10,13}$")) {
             throw new IllegalStateException("Escribe un teléfono de 10 dígitos.");
         }
+        if (datosActualizados.getFechaNacimiento() != null && datosActualizados.getFechaNacimiento().isAfter(LocalDate.now())) {
+            throw new IllegalStateException("La fecha de nacimiento no puede ser futura.");
+        }
         // El correo es el usuario para iniciar sesión: no puede repetirse
         boolean correoOcupado = organizadorRepository.findByCorreo(correo)
                 .filter(otro -> !otro.getId().equals(organizador.getId()))
                 .isPresent()
-                || asistenteRepository.findByCorreo(correo).filter(Asistente::isCuentaActiva).isPresent();
+                || asistenteRepository.findByCorreo(correo).filter(Asistente::isCuentaActiva).isPresent()
+                || administradorRepository.existsByCorreo(correo);
         if (correoOcupado) {
             throw new IllegalStateException("Ese correo ya lo usa otra cuenta.");
         }
@@ -121,6 +129,7 @@ public class OrganizadorService {
         organizador.setNombre(nombre);
         organizador.setCorreo(correo);
         organizador.setTelefono(telefono);
+        organizador.setFechaNacimiento(datosActualizados.getFechaNacimiento());
         return organizadorRepository.save(organizador);
     }
 

@@ -289,3 +289,29 @@ a.btn-purple-dark { text-decoration: none; }
 .text-center { text-align: center; }
 .sin-margen { margin: 0; }
 .celda-vacia { text-align: center; padding: 20px; }
+
+/* --- Panel de administración (templates/admin) --- */
+.form-group input[type="email"], .form-group input[type="password"], .form-group input[type="tel"] { width: 100%; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: #f9f9f9; font-size: 14px; outline: none; }
+.form-group small { display: block; font-size: 11px; color: var(--text-light); margin-top: 4px; }
+.admin-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+.acciones-rapidas { display: grid; grid-template-columns: 1fr; gap: 15px; margin-bottom: 30px; }
+.accion-rapida { display: flex; align-items: center; gap: 15px; text-decoration: none; color: var(--text-dark); margin-bottom: 0; transition: border-color 0.2s; }
+.accion-rapida:hover { border-color: var(--primary-color); }
+.accion-rapida i { font-size: 20px; color: var(--primary-color); }
+.accion-rapida span { display: block; font-size: 12px; color: var(--text-light); margin-top: 3px; }
+.btn-tabla { background: #f4f5f8; color: var(--text-dark); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+.btn-tabla:hover { border-color: var(--primary-color); color: var(--primary-color); }
+.btn-tabla-peligro { color: #b91c1c; }
+.btn-tabla-peligro:hover { border-color: #b91c1c; color: #b91c1c; background: #fff1f2; }
+.form-inline { display: inline; margin: 0; }
+.pill-cancelado { background: #fee2e2; color: #b91c1c; }
+.pill-programado { background: #e0e7ff; color: #4338ca; }
+.tabla-organizadores { min-width: 600px; }
+
+@media (min-width: 768px) {
+    .acciones-rapidas { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (min-width: 1024px) {
+    .admin-grid { grid-template-columns: 1fr 2fr; }
+}

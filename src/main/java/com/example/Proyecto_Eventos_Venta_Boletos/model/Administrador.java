@@ -46,13 +46,8 @@ public class Administrador {
                 ", nombre='" + nombre + '\'' +
                 ", edad=" + edad +
                 ", correo='" + correo + '\'' +
-                ", contrasenia='" + contrasenia + '\'' +
                 ", telefono='" + telefono + '\'' +
                 '}';
     }
 
 }
-
-
-
-

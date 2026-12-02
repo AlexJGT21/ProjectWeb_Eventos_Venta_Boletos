@@ -1,7 +1,9 @@
 package com.example.Proyecto_Eventos_Venta_Boletos.config;
 
+import com.example.Proyecto_Eventos_Venta_Boletos.model.Administrador;
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Asistente;
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Organizador;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.AdministradorRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.repository.AsistenteRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.repository.OrganizadorRepository;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
@@ -12,15 +14,18 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 
 /**
  * Datos de la sesión disponibles en todas las vistas, para que el header y el menú
- * lateral (fragmentos/header.html) sepan si hay alguien con sesión y si es organizador o asistente.
+ * lateral (fragmentos/header.html) sepan si hay alguien con sesión y si es administrador, organizador o asistente.
  */
 @ControllerAdvice
 public class SesionAdvice {
 
+    private final AdministradorRepository administradorRepository;
     private final OrganizadorRepository organizadorRepository;
     private final AsistenteRepository asistenteRepository;
 
-    public SesionAdvice(OrganizadorRepository organizadorRepository, AsistenteRepository asistenteRepository) {
+    public SesionAdvice(AdministradorRepository administradorRepository,
+                        OrganizadorRepository organizadorRepository, AsistenteRepository asistenteRepository) {
+        this.administradorRepository = administradorRepository;
         this.organizadorRepository = organizadorRepository;
         this.asistenteRepository = asistenteRepository;
     }
@@ -38,18 +43,26 @@ public class SesionAdvice {
         return autenticacion() != null;
     }
 
-    @ModelAttribute("esOrganizador")
-    public boolean esOrganizador() {
+    // true si el usuario con sesión tiene el rol indicado (ADMIN, ORGANIZADOR o ASISTENTE)
+    private boolean tieneRol(String rol) {
         Authentication auth = autenticacion();
         return auth != null && auth.getAuthorities().stream()
-                .anyMatch(a -> "ROLE_ORGANIZADOR".equals(a.getAuthority()));
+                .anyMatch(a -> ("ROLE_" + rol).equals(a.getAuthority()));
+    }
+
+    @ModelAttribute("esAdmin")
+    public boolean esAdmin() {
+        return tieneRol("ADMIN");
+    }
+
+    @ModelAttribute("esOrganizador")
+    public boolean esOrganizador() {
+        return tieneRol("ORGANIZADOR");
     }
 
     @ModelAttribute("esAsistente")
     public boolean esAsistente() {
-        Authentication auth = autenticacion();
-        return auth != null && auth.getAuthorities().stream()
-                .anyMatch(a -> "ROLE_ASISTENTE".equals(a.getAuthority()));
+        return tieneRol("ASISTENTE");
     }
 
     @ModelAttribute("usuarioCorreo")
@@ -64,8 +77,9 @@ public class SesionAdvice {
         if (auth == null) {
             return null;
         }
-        return organizadorRepository.findByCorreo(auth.getName())
-                .map(Organizador::getNombre)
+        return administradorRepository.findByCorreo(auth.getName())
+                .map(Administrador::getNombre)
+                .or(() -> organizadorRepository.findByCorreo(auth.getName()).map(Organizador::getNombre))
                 .or(() -> asistenteRepository.findByCorreo(auth.getName()).map(Asistente::getNombre))
                 .orElse(auth.getName());
     }

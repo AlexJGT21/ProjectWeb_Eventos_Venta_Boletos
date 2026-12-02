@@ -26,13 +26,13 @@ public class SecurityConfig {
     }
 
     // REQUISITO: Configuración mediante SecurityFilterChain
-    // El inicio de sesión se valida contra organizadores y asistentes (ver UsuarioDetailsService)
+    // El inicio de sesión se valida contra administradores, organizadores y asistentes (ver UsuarioDetailsService)
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http, UsuarioDetailsService usuarioDetailsService) throws Exception {
         http
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/organizador/**").hasRole("ORGANIZADOR") // Panel y eventos: solo organizadores
-                        .requestMatchers("/admin/**").authenticated() // Protegiendo /admin/** para que requiera sesión
+                        .requestMatchers("/admin/**").hasRole("ADMIN") // Panel de administración: solo administradores
                         .anyRequest().permitAll() // Permite las rutas públicas (catálogo, venta, login, registro, mis boletos)
                 )
                 .formLogin(form -> form
@@ -40,7 +40,7 @@ public class SecurityConfig {
                         .loginProcessingUrl("/login") // La ruta a la que el formulario hace POST
                         .usernameParameter("email") // Nombres de los campos del formulario
                         .passwordParameter("password")
-                        .successHandler(redireccionSegunRol()) // Organizador -> panel, asistente -> mis boletos
+                        .successHandler(redireccionSegunRol()) // Admin -> dashboard, organizador -> panel, asistente -> mis boletos
                         .failureUrl("/user-login?error")
                         .permitAll()
                 )
@@ -64,18 +64,23 @@ public class SecurityConfig {
     }
 
     /**
-     * Si el usuario venía de una página protegida, regresa a ella; si no, el organizador
-     * va a su panel y el asistente a sus boletos.
+     * Si el usuario venía de una página protegida, regresa a ella; si no, el administrador
+     * va a su dashboard, el organizador a su panel y el asistente a sus boletos.
      */
     private SavedRequestAwareAuthenticationSuccessHandler redireccionSegunRol() {
         return new SavedRequestAwareAuthenticationSuccessHandler() {
             @Override
             protected String determineTargetUrl(HttpServletRequest request, HttpServletResponse response,
                                                 Authentication authentication) {
-                boolean esOrganizador = authentication.getAuthorities().stream()
-                        .anyMatch(a -> "ROLE_ORGANIZADOR".equals(a.getAuthority()));
-                return esOrganizador ? "/organizador/panel" : "/mis-boletos";
+                if (tieneRol(authentication, "ROLE_ADMIN")) {
+                    return "/admin/dashboard";
+                }
+                return tieneRol(authentication, "ROLE_ORGANIZADOR") ? "/organizador/panel" : "/mis-boletos";
             }
         };
+    }
+
+    private static boolean tieneRol(Authentication authentication, String rol) {
+        return authentication.getAuthorities().stream().anyMatch(a -> rol.equals(a.getAuthority()));
     }
 }

@@ -1,6 +1,7 @@
 package com.example.Proyecto_Eventos_Venta_Boletos.service;
 
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Asistente;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.AdministradorRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.repository.AsistenteRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.repository.OrganizadorRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -19,12 +20,14 @@ public class AsistenteService {
 
     private final AsistenteRepository asistenteRepository;
     private final OrganizadorRepository organizadorRepository;
+    private final AdministradorRepository administradorRepository;
     private final PasswordEncoder passwordEncoder;
 
     public AsistenteService(AsistenteRepository asistenteRepository, OrganizadorRepository organizadorRepository,
-                            PasswordEncoder passwordEncoder) {
+                            AdministradorRepository administradorRepository, PasswordEncoder passwordEncoder) {
         this.asistenteRepository = asistenteRepository;
         this.organizadorRepository = organizadorRepository;
+        this.administradorRepository = administradorRepository;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -58,7 +61,8 @@ public class AsistenteService {
         if (!contrasenia.equals(confirmarContrasenia)) {
             throw new IllegalStateException("Las contraseñas no coinciden.");
         }
-        if (organizadorRepository.findByCorreo(correoNormalizado).isPresent()) {
+        if (organizadorRepository.findByCorreo(correoNormalizado).isPresent()
+                || administradorRepository.existsByCorreo(correoNormalizado)) {
             throw new IllegalStateException("Ese correo ya está registrado. Inicia sesión.");
         }
 

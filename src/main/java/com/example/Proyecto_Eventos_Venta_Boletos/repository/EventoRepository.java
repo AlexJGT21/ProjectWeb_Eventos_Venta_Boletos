@@ -15,6 +15,10 @@ public interface EventoRepository extends JpaRepository<Evento, Long> {
     // Método personalizado para que el organizador pueda ver solo sus eventos
     List<Evento> findByOrganizadorId(Long organizadorId);
 
+    long countByOrganizadorId(Long organizadorId);
+
+    long countByEstadoEvento(EstadoEventoENUM estadoEvento);
+
     // Catálogo público: eventos futuros que no estén en los estados indicados (ej. CANCELADO), ordenados por fecha
     List<Evento> findByFechaHoraEventoAfterAndEstadoEventoNotInOrderByFechaHoraEventoAsc(
             LocalDateTime desde, Collection<EstadoEventoENUM> estadosExcluidos);

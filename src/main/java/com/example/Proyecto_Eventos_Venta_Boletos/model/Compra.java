@@ -63,7 +63,3 @@ public class Compra {
                 '}';
     }
 }
-
-
-
-

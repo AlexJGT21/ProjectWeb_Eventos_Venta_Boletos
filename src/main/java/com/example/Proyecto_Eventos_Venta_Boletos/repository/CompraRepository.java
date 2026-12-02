@@ -28,4 +28,11 @@ public interface CompraRepository extends JpaRepository<Compra, Long> {
 
     // Compras de un asistente (Mis Boletos), de la más reciente a la más antigua
     List<Compra> findByAsistenteCorreoOrderByFechaHoraDesc(String correo);
+
+    // Métricas globales del panel de administración (null si todavía no hay compras)
+    @Query("select sum(c.montoTotal) from Compra c")
+    Double sumarIngresos();
+
+    @Query("select sum(c.totalVendidos) from Compra c")
+    Long sumarBoletosVendidos();
 }

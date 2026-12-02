@@ -7,7 +7,3 @@ public enum BoletoEstadoENUM {
     AGOTADO,
     CANCELADO
 }
-
-
-
-
