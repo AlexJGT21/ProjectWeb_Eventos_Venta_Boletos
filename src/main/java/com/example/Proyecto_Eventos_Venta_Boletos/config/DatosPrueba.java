@@ -30,7 +30,7 @@ import java.util.List;
  * Se puede desactivar con konticket.datos-prueba=false en application.properties.
  */
 @Component
-@Order(3) // Después de OrganizadorInicial y AdministradorInicial
+@Order(3) // Después de OrganizadorInicial, AdministradorInicial y EventosIniciales
 public class DatosPrueba implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DatosPrueba.class);
@@ -59,7 +59,7 @@ public class DatosPrueba implements CommandLineRunner {
 
     private int compras = 0;
 
-    public DatosPrueba(@Value("${konticket.datos-prueba:true}") boolean activo,
+    public DatosPrueba(@Value("${konticket.datos-prueba:false}") boolean activo,
                        EventoService eventoService, OrganizadorService organizadorService,
                        AdminService adminService, CompraService compraService) {
         this.activo = activo;

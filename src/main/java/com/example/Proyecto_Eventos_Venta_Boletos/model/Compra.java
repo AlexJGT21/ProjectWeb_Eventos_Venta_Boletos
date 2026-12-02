@@ -39,6 +39,10 @@ public class Compra {
     @Column(name = "montoTotal")
     private Double montoTotal;
 
+    @Lob
+    @Column(name = "codigoQR", columnDefinition = "BLOB")
+    private byte[] codigoQR;
+
     @Column(name = "codigoPedido", length = 30, unique = true)
     private String codigoPedido;
 
@@ -47,7 +51,7 @@ public class Compra {
 
     @Override
     public String toString() {
-        // Sin la lista de boletos para no entrar en un ciclo Compra -> Boleto -> Compra
+        // Sin la lista de boletos ni el QR para no entrar en un ciclo Compra -> Boleto -> Compra
         return "Compra{" +
                 "id=" + id +
                 ", codigoPedido='" + codigoPedido + '\'' +

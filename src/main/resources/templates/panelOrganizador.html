@@ -4,9 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Konticket - Panel Organizador & Estadísticas</title>
+    <!-- Fuentes y colores de marca compartidos (se carga antes que el CSS de la página) -->
+    <link rel="stylesheet" th:href="@{/css/base.css}" href="/css/base.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" th:href="@{/css/panelOrganizador.css}" href="/css/panelOrganizador.css">
     <link rel="stylesheet" th:href="@{/css/menu-lateral.css}" href="/css/menu-lateral.css">
+    <!-- Script de esta vista: los filtros se aplican al cambiar la opción -->
+    <script th:src="@{/js/comun.js}" src="/js/comun.js" defer></script>
+    <script th:src="@{/js/panel-organizador.js}" src="/js/panel-organizador.js" defer></script>
 </head>
 <body>
 
@@ -32,42 +37,57 @@
                 <form class="filters-block" method="get" th:action="@{/organizador/panel}">
                     <div class="form-group-inline">
                         <label for="filtroEvento">Evento Activo</label>
-                        <select id="filtroEvento" name="eventoId" onchange="this.form.submit()">
+                        <select id="filtroEvento" name="eventoId" data-autoenviar>
                             <option value="" th:text="${#lists.isEmpty(eventos)} ? 'Sin eventos registrados' : 'Todos mis eventos'">Todos mis eventos</option>
                             <option th:each="ev : ${eventos}" th:value="${ev.id}" th:text="${ev.nombre}"
                                     th:selected="${eventoSeleccionadoId != null and eventoSeleccionadoId == ev.id}">Nombre Evento</option>
                         </select>
-                        <!-- Edición del evento seleccionado -->
+                        <!-- Edición y eliminación del evento seleccionado -->
+                        <div class="acciones-evento" th:if="${eventoSeleccionadoId != null}">
                         <a class="link-editar-evento" th:if="${eventoSeleccionadoId != null}"
                            th:href="@{/organizador/evento/{id}/editar(id=${eventoSeleccionadoId})}"><i class="fas fa-pen"></i> Editar este evento</a>
+                        <!-- Eliminar: comun.js pide confirmación (confirm) con el texto de data-confirmar -->
+                        <button type="submit" class="link-eliminar-evento" th:if="${eventoSeleccionadoId != null}"
+                                form="form-eliminar-evento"
+                                data-confirmar="¿Eliminar este evento? Esta acción no se puede deshacer. Si ya tiene boletos vendidos no se podrá eliminar; en ese caso edítalo y cámbialo a Cancelado.">
+                            <i class="fas fa-trash"></i> Eliminar
+                        </button>
+                        </div>
                     </div>
                     <div class="form-group-inline">
                         <label for="filtroDias">Periodo</label>
-                        <select id="filtroDias" name="dias" onchange="this.form.submit()">
+                        <select id="filtroDias" name="dias" data-autoenviar>
                             <option value="7" th:selected="${diasSeleccionados == 7}">Últimos 7 días</option>
                             <option value="30" th:selected="${diasSeleccionados == 30}">Últimos 30 días</option>
                             <option value="90" th:selected="${diasSeleccionados == 90}">Últimos 90 días</option>
                         </select>
                     </div>
                 </form>
+                <!-- Formulario del botón "Eliminar" (fuera del formulario de filtros) -->
+                <form id="form-eliminar-evento" th:if="${eventoSeleccionadoId != null}" method="post"
+                      th:action="@{/organizador/evento/eliminar}" hidden>
+                    <input type="hidden" name="id" th:value="${eventoSeleccionadoId}">
+                </form>
             </div>
 
             <div class="aviso-panel" th:if="${param.eventoActualizado != null}"><i class="fas fa-check-circle"></i> Los cambios del evento se guardaron.</div>
             <div class="aviso-panel" th:if="${param.eventoCreado != null}"><i class="fas fa-check-circle"></i> Evento creado y publicado.</div>
+            <div class="aviso-panel" th:if="${param.eventoEliminado != null}"><i class="fas fa-check-circle"></i> El evento se eliminó.</div>
+            <div class="aviso-panel aviso-panel-error" th:if="${errorMessage}"><i class="fas fa-exclamation-circle"></i> <span th:text="${errorMessage}">Error</span></div>
 
             <div class="staff-banner">
                 <div class="banner-info">
                     <div class="icon-box"><i class="fas fa-qrcode"></i></div>
                     <div>
-                        <h3 style="margin-bottom: 5px;">Puertas y Accesos de Staff
+                        <h3 class="staff-titulo">Puertas y Accesos de Staff
                             <span class="badge-soft" th:text="${diasProximoEvento == null} ? 'Sin eventos próximos' : (${diasProximoEvento == 0} ? 'Evento hoy' : ('Próximo evento en ' + ${diasProximoEvento} + ' días'))">Próximo evento</span>
                         </h3>
-                        <p class="text-sm" style="opacity: 0.8;">Descarga el reporte de ventas e inventario del evento seleccionado.</p>
+                        <p class="text-sm staff-descripcion">Descarga el reporte de ventas e inventario del evento seleccionado.</p>
                     </div>
                 </div>
                 <div class="banner-actions">
-                    <button type="button" class="btn-pink-light" disabled title="Próximamente" style="opacity: 0.6; cursor: not-allowed;"><i class="fas fa-expand"></i> ESCÁNER QR (PRÓXIMAMENTE)</button>
-                    <a class="btn-purple-dark" style="text-decoration: none;"
+                    <button type="button" class="btn-pink-light" disabled title="Próximamente"><i class="fas fa-expand"></i> ESCÁNER QR (PRÓXIMAMENTE)</button>
+                    <a class="btn-purple-dark"
                        th:href="${eventoSeleccionadoId != null} ? @{/organizador/reporte.csv(eventoId=${eventoSeleccionadoId})} : @{/organizador/reporte.csv}"><i class="fas fa-download"></i> DESCARGAR REPORTE CSV</a>
                 </div>
             </div>
@@ -140,17 +160,19 @@
                             <h3>Ritmo de Venta de Boletos por Día</h3>
                         </div>
                     </div>
-                    <div class="line-chart-wrapper">
+                    <!-- panel-organizador.js muestra un tooltip con los boletos de cada día al pasar el mouse -->
+                    <div class="line-chart-wrapper"
+                         th:attr="data-ventas=${curva.ventasPorDia != null ? #strings.listJoin(curva.ventasPorDia, ',') : ''},data-fechas=${curva.fechasPorDia != null ? #strings.listJoin(curva.fechasPorDia, ',') : ''},data-maximo=${curva.maximoDiario}">
                         <svg viewBox="0 0 800 250" preserveAspectRatio="none" class="svg-line-chart">
-                            <defs><linearGradient id="grad-pink" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e91e63" stop-opacity="0.3"/><stop offset="100%" stop-color="#e91e63" stop-opacity="0"/></linearGradient></defs>
+                            <defs><linearGradient id="grad-pink" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#E6005C" stop-opacity="0.3"/><stop offset="100%" stop-color="#E6005C" stop-opacity="0"/></linearGradient></defs>
                             <path th:attr="d=${curva.trazoArea}" d="M0,230 L800,230 L800,250 L0,250 Z" fill="url(#grad-pink)" />
-                            <path th:attr="d=${curva.trazoLinea}" d="M0,230 L800,230" fill="none" stroke="#e91e63" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+                            <path th:attr="d=${curva.trazoLinea}" d="M0,230 L800,230" fill="none" stroke="#E6005C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
                         </svg>
                     </div>
-                    <div class="text-xs text-light-gray mt-1" style="display: flex; justify-content: space-between;">
+                    <div class="text-xs text-light-gray mt-1 grafica-etiquetas">
                         <span th:each="etiqueta : ${curva.etiquetas}" th:text="${etiqueta}">fecha</span>
                     </div>
-                    <p th:if="${curva.totalPeriodo == 0}" class="text-sm text-light-gray mt-2" style="text-align: center;">
+                    <p th:if="${curva.totalPeriodo == 0}" class="text-sm text-light-gray mt-2 text-center">
                         Aún no hay ventas registradas en este periodo.
                     </p>
                 </div>
@@ -163,7 +185,7 @@
                              th:style="'background: conic-gradient(var(--primary-color) 0% ' + ${porcentajeOcupacion} + '%, #ececf3 ' + ${porcentajeOcupacion} + '% 100%);'">
                             <div class="donut-inner">
                                 <span class="text-xs fw-bold text-light-gray">VENDIDO</span>
-                                <h2 style="margin: 0;" th:text="${#numbers.formatDecimal(porcentajeOcupacion, 1, 1)} + '%'">0%</h2>
+                                <h2 class="sin-margen" th:text="${#numbers.formatDecimal(porcentajeOcupacion, 1, 1)} + '%'">0%</h2>
                                 <span class="text-xs fw-bold text-pink" th:text="${#numbers.formatInteger(boletosRestantes, 0, 'COMMA')} + ' libres'">0 libres</span>
                             </div>
                         </div>
@@ -239,7 +261,7 @@
                                     </td>
                                 </tr>
                                 <tr th:if="${#lists.isEmpty(inventario)}">
-                                    <td colspan="7" class="text-sm text-light-gray" style="text-align: center; padding: 20px;">
+                                    <td colspan="7" class="text-sm text-light-gray celda-vacia">
                                         Este evento todavía no tiene tipos de boleto registrados.
                                     </td>
                                 </tr>

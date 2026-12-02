@@ -1,51 +1,14 @@
-/* =========================================================
-   IMPORTACIÓN DE FUENTES LOCALES DEL PROYECTO
-   ========================================================= */
+/* Fuentes y variables de marca: base.css (se carga antes que este archivo) */
 
-@font-face {
-    font-family: 'MuseoModerno';
-    src: url('../fonts/MuseoModerno-VariableFont_wght.ttf') format('truetype');
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Myriad Pro Bold';
-    src: url('../fonts/MYRIADPRO-BOLD.otf') format('opentype');
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Montserrat';
-    src: url('../fonts/Montserrat-VariableFont_wght.ttf') format('truetype');
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
-}
-
-/* =========================================================
-   VARIABLES DE TEMA REGISTRO
-   ========================================================= */
-
+/* Tema propio del registro */
 :root {
-    --color-primary: #0A1547;        /* Azul Oscuro Primario */
-    --color-accent: #E6005C;         /* Rosa Neón de Acento */
-    --color-accent-hover: #C5004E;   /* Hover para Botones */
-    --color-purple-bg: #F3E8FF;      /* Morado claro para badge de registro */
+    --color-purple-bg: #F3E8FF;
     --color-purple-text: #6B21A8;
-
     --color-bg-light: #F8FAFC;
     --color-border: #E2E8F0;
     --color-text-dark: #0F172A;
     --color-text-muted: #64748B;
     --color-text-subtle: #94A3B8;
-
-    --font-display: 'MuseoModerno', sans-serif;
-    --font-heading: 'Myriad Pro Bold', sans-serif;
-    --font-body: 'Montserrat', sans-serif;
 }
 
 * {
@@ -665,3 +628,88 @@ body.auth-body {
         grid-template-columns: 1fr;
     }
 }
+
+/* ---GOOGLE / APPLE: PRÓXIMAMENTE--- */
+.btn-social:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+}
+
+.btn-social:disabled:hover {
+    background: #F8FAFC;
+    border-color: var(--color-border);
+}
+
+.badge-proximamente {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: 0.4px;
+    background: #E5E7EB;
+    color: #6B7280;
+    padding: 2px 6px;
+    border-radius: 6px;
+}
+
+/* Espacio para el botón 👁 dentro del campo de contraseña */
+.input-wrapper:has(.toggle-password) input {
+    padding-right: 42px;
+}
+
+/* ---FUERZA DE LA CONTRASEÑA Y COINCIDENCIA (cuenta.js)--- */
+.medidor-fuerza {
+    margin-top: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.medidor-fuerza[hidden] {
+    display: none;
+}
+
+.medidor-barra {
+    flex: 1;
+    height: 6px;
+    background: #E2E8F0;
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+.medidor-relleno {
+    display: block;
+    height: 100%;
+    width: 0;
+    border-radius: 4px;
+    transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.medidor-texto {
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.fuerza-muy-debil .medidor-relleno { background: #DC2626; }
+.fuerza-muy-debil .medidor-texto { color: #DC2626; }
+.fuerza-debil .medidor-relleno { background: #F97316; }
+.fuerza-debil .medidor-texto { color: #C2410C; }
+.fuerza-regular .medidor-relleno { background: #EAB308; }
+.fuerza-regular .medidor-texto { color: #A16207; }
+.fuerza-buena .medidor-relleno { background: #22C55E; }
+.fuerza-buena .medidor-texto { color: #15803D; }
+.fuerza-excelente .medidor-relleno { background: #059669; }
+.fuerza-excelente .medidor-texto { color: #047857; }
+
+.coincidencia-texto {
+    display: block;
+    margin-top: 6px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.coincidencia-texto:empty {
+    display: none;
+}
+
+.coincidencia-texto.coinciden { color: #047857; }
+.coincidencia-texto.no-coinciden { color: #DC2626; }

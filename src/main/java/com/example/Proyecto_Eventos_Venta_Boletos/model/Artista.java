@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
+import java.util.Arrays;
 import java.util.List;
 
 @Entity
@@ -28,9 +29,9 @@ public class Artista {
     @Column(name = "telefono",  nullable = false)
     private String telefono;
 
-    // Foto del artista en Cloudinary (solo se guarda la URL, no el archivo)
-    @Column(name = "imagenUrl", length = 500)
-    private String imagenUrl;
+    @Lob
+    @Column(name = "imagen", nullable = false, columnDefinition = "BLOB")
+    private byte[] imagen;
 
     //LADO INVERSO
     @OneToMany(mappedBy = "artista", cascade = CascadeType.ALL)
@@ -43,7 +44,7 @@ public class Artista {
                 ", nombre='" + nombre + '\'' +
                 ", edad=" + edad +
                 ", telefono='" + telefono + '\'' +
-                ", imagenUrl='" + imagenUrl + '\'' +
+                ", imagen=" + Arrays.toString(imagen) +
                 '}';
     }
 

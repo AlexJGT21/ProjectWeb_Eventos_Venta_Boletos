@@ -28,7 +28,8 @@ public class Organizador {
     @Column(name = "telefono", nullable = false)
     private String telefono;
 
-    @Column(name = "correo", nullable = false)
+    // El correo es el usuario para iniciar sesión: no se puede repetir
+    @Column(name = "correo", nullable = false, unique = true)
     private String correo;
 
     @Column(name = "contrasenia")

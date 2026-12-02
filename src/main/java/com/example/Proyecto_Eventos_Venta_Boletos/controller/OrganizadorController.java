@@ -6,6 +6,8 @@ import com.example.Proyecto_Eventos_Venta_Boletos.model.Evento;
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Organizador;
 import com.example.Proyecto_Eventos_Venta_Boletos.service.OrganizadorService;
 import com.example.Proyecto_Eventos_Venta_Boletos.util.MapaRecinto;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -106,16 +108,25 @@ public class OrganizadorController {
 
     @PostMapping("/perfil/actualizar")
     public String actualizarPerfil(@ModelAttribute Organizador organizador,
+                                   @RequestParam(name = "contraseniaActual", required = false) String contraseniaActual,
                                    @RequestParam(name = "confirmarContrasenia", required = false) String confirmarContrasenia,
                                    Principal principal,
-                                   RedirectAttributes redirectAttributes) {
+                                   HttpServletRequest request,
+                                   RedirectAttributes redirectAttributes) throws ServletException {
+        Organizador actualizado;
         try {
-            organizadorService.actualizarPerfil(organizadorId(principal), organizador, confirmarContrasenia);
+            actualizado = organizadorService.actualizarPerfil(organizadorId(principal), organizador,
+                    contraseniaActual, confirmarContrasenia);
         } catch (IllegalStateException e) {
             redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
             return "redirect:/organizador/perfil";
         }
-        // Redirección (PRG) para que recargar la página no reenvíe el formulario
+
+        // El correo es el usuario de la sesión: si cambió, se cierra la sesión para entrar con el nuevo
+        if (!actualizado.getCorreo().equalsIgnoreCase(principal.getName())) {
+            request.logout();
+            return "redirect:/user-login?correoActualizado";
+        }
         return "redirect:/organizador/perfil?exito";
     }
 
@@ -211,8 +222,17 @@ public class OrganizadorController {
     }
 
     @PostMapping("/evento/eliminar")
-    public String eliminarEvento(@RequestParam("id") Long eventoId, Principal principal) {
-        organizadorService.eliminarEvento(eventoId, organizadorId(principal));
-        return "redirect:/organizador/panel?eventoEliminado";
+    public String eliminarEvento(@RequestParam("id") Long eventoId, Principal principal,
+                                 RedirectAttributes redirectAttributes) {
+        try {
+            organizadorService.eliminarEvento(eventoId, organizadorId(principal));
+            return "redirect:/organizador/panel?eventoEliminado";
+        } catch (IllegalStateException e) {
+            // Por ejemplo: el evento ya tiene boletos vendidos
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+            return "redirect:/organizador/panel?eventoId=" + eventoId;
+        } catch (IllegalArgumentException | SecurityException e) {
+            return "redirect:/organizador/panel";
+        }
     }
 }

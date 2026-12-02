@@ -4,9 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Konticket - Panel de Administración</title>
+    <!-- Fuentes y colores de marca compartidos (se carga antes que el CSS de la página) -->
+    <link rel="stylesheet" th:href="@{/css/base.css}" href="/css/base.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" th:href="@{/css/panelOrganizador.css}" href="/css/panelOrganizador.css">
     <link rel="stylesheet" th:href="@{/css/menu-lateral.css}" href="/css/menu-lateral.css">
+    <!-- comun.js: buscador con sugerencias, menú lateral (Esc) y confirmaciones (data-confirmar) -->
+    <script th:src="@{/js/comun.js}" src="/js/comun.js" defer></script>
 </head>
 <body>
 
@@ -127,7 +131,7 @@
                                 </td>
                             </tr>
                             <tr th:if="${#lists.isEmpty(proximosEventos)}">
-                                <td colspan="5" class="text-sm text-light-gray" style="text-align: center; padding: 20px;">
+                                <td colspan="5" class="text-sm text-light-gray celda-vacia">
                                     No hay eventos próximos registrados.
                                 </td>
                             </tr>

@@ -15,7 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
  * si el registro no tiene una.
  */
 @Component
-@Order(1) // Primero el organizador; los datos de prueba (DatosPrueba) se le asignan a él
+@Order(1) // antes que EventosIniciales, que le crea eventos de prueba a este organizador
 public class OrganizadorInicial implements CommandLineRunner {
 
     private static final String CONTRASENIA_INICIAL = "Konticket123";

@@ -1,6 +1,8 @@
 package com.example.Proyecto_Eventos_Venta_Boletos.service;
 
 import com.example.Proyecto_Eventos_Venta_Boletos.EstadosENUM.BoletoEstadoENUM;
+import com.example.Proyecto_Eventos_Venta_Boletos.dto.BoletoDigitalDTO;
+import com.example.Proyecto_Eventos_Venta_Boletos.dto.CompraResumenDTO;
 import com.example.Proyecto_Eventos_Venta_Boletos.dto.ResumenCompraDTO;
 import com.example.Proyecto_Eventos_Venta_Boletos.dto.ZonaVentaDTO;
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Asistente;
@@ -12,6 +14,7 @@ import com.example.Proyecto_Eventos_Venta_Boletos.repository.BoletoRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.repository.CompraRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.repository.EventoRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.util.MapaRecinto;
+import com.example.Proyecto_Eventos_Venta_Boletos.util.QrSvg;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -19,9 +22,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.security.SecureRandom;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.Year;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -353,9 +358,8 @@ public class CompraService {
         Boleto primero = boletos.isEmpty() ? null : boletos.get(0);
         Evento evento = primero != null ? primero.getEvento() : null;
 
-        List<String> asientos = boletos.stream().map(Boleto::getCodigoAsiento).filter(a -> a != null).sorted().toList();
-        String zona = primero == null ? "" : MapaRecinto.porCodigo(primero.getZonaCodigo())
-                .map(MapaRecinto.Zona::nombre).orElse(primero.getTipoNombre());
+        List<String> asientos = asientosDe(boletos);
+        String zona = primero == null ? "" : zonaDe(primero);
 
         Map<String, Object> datos = new LinkedHashMap<>();
         datos.put("evento", evento);
@@ -363,7 +367,12 @@ public class CompraService {
         datos.put("titularEmail", compra.getAsistente().getCorreo());
         datos.put("titularTelefono", compra.getAsistente().getTelefono());
         datos.put("codigoPedido", compra.getCodigoPedido());
-        datos.put("codigoAcceso", compra.getCodigoPedido() + "-ACC");
+        // Un QR por boleto (se genera aquí mismo con QrSvg, sin depender de servicios externos)
+        List<BoletoDigitalDTO> boletosDigitales = boletosDigitales(compra);
+        boletosDigitales.forEach(b -> b.setQrSvg(QrSvg.generar(b.getCodigo(), "#0A1547", "#E6005C")));
+        datos.put("boletosDigitales", boletosDigitales);
+        datos.put("organizadorNombre", evento != null && evento.getOrganizador() != null
+                ? evento.getOrganizador().getNombre() : "Konticket");
         datos.put("fechaCompra", compra.getFechaHora().format(
                 DateTimeFormatter.ofPattern("dd MMM yyyy • HH:mm 'hrs'", Locale.forLanguageTag("es-MX"))));
         datos.put("metodoPago", compra.getMetodoPago());
@@ -374,5 +383,137 @@ public class CompraService {
         datos.put("cantidadBoletos", compra.getTotalVendidos());
         datos.put("totalPagado", compra.getMontoTotal());
         return datos;
+    }
+
+    /** true si la compra es del asistente con ese correo (para dejarle ver su confirmación). */
+    @Transactional(readOnly = true)
+    public boolean perteneceA(Long compraId, String correo) {
+        if (compraId == null || correo == null) return false;
+        return compraRepository.findById(compraId)
+                .map(c -> c.getAsistente() != null && correo.equalsIgnoreCase(c.getAsistente().getCorreo()))
+                .orElse(false);
+    }
+
+    // ---------------------------------------------------------------- Mis Boletos
+
+    /** Compras del asistente, de la más reciente a la más antigua. */
+    @Transactional(readOnly = true)
+    public List<CompraResumenDTO> comprasDe(String correo) {
+        if (correo == null || correo.isBlank()) return List.of();
+        List<CompraResumenDTO> resumenes = new ArrayList<>();
+        for (Compra compra : compraRepository.findByAsistenteCorreoOrderByFechaHoraDesc(correo.trim().toLowerCase(Locale.ROOT))) {
+            resumenDeCompra(compra).ifPresent(resumenes::add);
+        }
+        return resumenes;
+    }
+
+    /**
+     * Busca una compra con el correo del titular y el código de pedido (para quien compró sin cuenta).
+     * Acepta el código con o sin "#" y también el código de un boleto (KT-2026-ABC234-D8).
+     */
+    @Transactional(readOnly = true)
+    public Optional<Long> buscarCompra(String correo, String codigoPedido) {
+        String correoNormalizado = correo == null ? "" : correo.trim().toLowerCase(Locale.ROOT);
+        String codigo = codigoPedido == null ? "" : codigoPedido.trim().replace("#", "").toUpperCase(Locale.ROOT);
+        // El código de pedido son las tres primeras partes (KT-2026-ABC234); lo demás es el asiento del boleto
+        String[] partes = codigo.split("-");
+        if (partes.length > 3) {
+            codigo = partes[0] + "-" + partes[1] + "-" + partes[2];
+        }
+        if (correoNormalizado.isEmpty() || codigo.isEmpty()) return Optional.empty();
+        return compraRepository.findByCodigoPedido(codigo)
+                .filter(c -> c.getAsistente() != null && correoNormalizado.equalsIgnoreCase(c.getAsistente().getCorreo()))
+                .map(Compra::getId);
+    }
+
+    /** Agrega el QR (SVG) del código de acceso para mostrarlo en el pase digital. */
+    public void agregarQr(CompraResumenDTO resumen) {
+        if (resumen != null && resumen.getCodigoAcceso() != null) {
+            resumen.setQrSvg(QrSvg.generar(resumen.getCodigoAcceso(), "#0A1547", "#E6005C"));
+        }
+    }
+
+    private Optional<CompraResumenDTO> resumenDeCompra(Compra compra) {
+        List<Boleto> boletos = compra.getBoletos() != null ? compra.getBoletos() : List.of();
+        if (boletos.isEmpty() || boletos.get(0).getEvento() == null) {
+            return Optional.empty(); // compra sin boletos (ej. de un evento borrado antes de esta corrección)
+        }
+        Boleto primero = boletos.get(0);
+        Evento evento = primero.getEvento();
+        List<String> asientos = asientosDe(boletos);
+        LocalDateTime fecha = evento.getFechaHoraEvento();
+        long dias = fecha == null ? 0 : ChronoUnit.DAYS.between(LocalDate.now(), fecha.toLocalDate());
+
+        return Optional.of(CompraResumenDTO.builder()
+                .compraId(compra.getId())
+                .codigoPedido(compra.getCodigoPedido())
+                .codigoAcceso(boletosDigitales(compra).get(0).getCodigo()) // código del primer boleto
+                .eventoId(evento.getId())
+                .eventoNombre(evento.getNombre())
+                .eventoCategoria(evento.getCategoria())
+                .eventoDescripcion(evento.getDescripcion())
+                .lugar(evento.getLugar())
+                .fechaEvento(fecha)
+                .fechaCompleta(evento.getFechaCompleta())
+                .fechaCorta(evento.getFechaCorta())
+                .hora(evento.getHora())
+                .zona(zonaDe(primero))
+                .asientos(asientos.isEmpty() ? "Admisión general" : String.join(", ", asientos))
+                .cantidad(compra.getTotalVendidos() != null ? compra.getTotalVendidos() : boletos.size())
+                .total(compra.getMontoTotal())
+                .titular(compra.getAsistente() != null ? compra.getAsistente().getNombre() : "")
+                .diasRestantes(dias)
+                .build());
+    }
+
+    /**
+     * Un boleto digital por cada boleto de la compra, ordenados por fila y número de asiento.
+     * Código de cada boleto: código de pedido + asiento (KT-2026-ABC234-D8),
+     * o + G1, G2... cuando es admisión general sin asiento.
+     */
+    private static List<BoletoDigitalDTO> boletosDigitales(Compra compra) {
+        List<Boleto> ordenados = new ArrayList<>(compra.getBoletos() != null ? compra.getBoletos() : List.of());
+        ordenados.sort(Comparator
+                .comparing((Boleto b) -> !tieneAsiento(b)) // primero los que tienen asiento
+                .thenComparing(b -> tieneAsiento(b) ? b.getCodigoAsiento().substring(0, 1) : "")
+                .thenComparingInt(b -> tieneAsiento(b) ? numeroDeAsiento(b.getCodigoAsiento()) : 0)
+                .thenComparing(Boleto::getId, Comparator.nullsLast(Comparator.naturalOrder())));
+
+        List<BoletoDigitalDTO> digitales = new ArrayList<>();
+        int generales = 0;
+        for (int i = 0; i < ordenados.size(); i++) {
+            Boleto boleto = ordenados.get(i);
+            String sufijo = tieneAsiento(boleto) ? boleto.getCodigoAsiento() : "G" + (++generales);
+            digitales.add(BoletoDigitalDTO.builder()
+                    .numero(i + 1)
+                    .total(ordenados.size())
+                    .codigo(compra.getCodigoPedido() + "-" + sufijo)
+                    .asiento(tieneAsiento(boleto) ? boleto.getCodigoAsiento() : "General")
+                    .zona(zonaDe(boleto))
+                    .precio(boleto.getPrecio())
+                    .build());
+        }
+        return digitales;
+    }
+
+    private static boolean tieneAsiento(Boleto boleto) {
+        return boleto.getCodigoAsiento() != null && !boleto.getCodigoAsiento().isEmpty();
+    }
+
+    // Nombre de la zona del mapa (o del tipo de boleto en entrada general)
+    private static String zonaDe(Boleto boleto) {
+        return MapaRecinto.porCodigo(boleto.getZonaCodigo())
+                .map(MapaRecinto.Zona::nombre)
+                .orElse(boleto.getTipoNombre());
+    }
+
+    // Asientos de la compra ordenados por fila y número (D8 antes que D10)
+    private static List<String> asientosDe(List<Boleto> boletos) {
+        return boletos.stream()
+                .map(Boleto::getCodigoAsiento)
+                .filter(a -> a != null && !a.isEmpty())
+                .sorted(Comparator.comparing((String a) -> a.substring(0, 1))
+                        .thenComparingInt(CompraService::numeroDeAsiento))
+                .toList();
     }
 }

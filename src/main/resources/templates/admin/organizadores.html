@@ -4,9 +4,13 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Konticket - Organizadores</title>
+    <!-- Fuentes y colores de marca compartidos (se carga antes que el CSS de la página) -->
+    <link rel="stylesheet" th:href="@{/css/base.css}" href="/css/base.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <link rel="stylesheet" th:href="@{/css/panelOrganizador.css}" href="/css/panelOrganizador.css">
     <link rel="stylesheet" th:href="@{/css/menu-lateral.css}" href="/css/menu-lateral.css">
+    <!-- comun.js: buscador con sugerencias, menú lateral (Esc) y confirmaciones (data-confirmar) -->
+    <script th:src="@{/js/comun.js}" src="/js/comun.js" defer></script>
 </head>
 <body>
 
@@ -32,7 +36,7 @@
 
             <div class="aviso-panel" th:if="${param.exito != null}"><i class="fas fa-check-circle"></i> Organizador registrado. Ya puede iniciar sesión con su correo y contraseña.</div>
             <div class="aviso-panel" th:if="${param.eliminado != null}"><i class="fas fa-check-circle"></i> Organizador eliminado.</div>
-            <div class="aviso-panel aviso-error" th:if="${errorMessage}"><i class="fas fa-exclamation-circle"></i> <span th:text="${errorMessage}">Error</span></div>
+            <div class="aviso-panel aviso-panel-error" th:if="${errorMessage}"><i class="fas fa-exclamation-circle"></i> <span th:text="${errorMessage}">Error</span></div>
 
             <div class="admin-grid">
 
@@ -46,7 +50,7 @@
                         </div>
                         <div class="form-group">
                             <label for="telefono">Teléfono *</label>
-                            <input type="tel" id="telefono" th:field="*{telefono}" required maxlength="20" placeholder="Ej. 6441234567">
+                            <input type="tel" id="telefono" th:field="*{telefono}" required pattern="[0-9 ()+-]{10,17}" maxlength="17" placeholder="Ej. 6441234567">
                         </div>
                         <div class="form-group">
                             <label for="correo">Correo electrónico *</label>
@@ -71,7 +75,7 @@
                         </div>
                     </div>
                     <div class="table-responsive">
-                        <table class="inventory-table" style="min-width: 600px;">
+                        <table class="inventory-table tabla-organizadores">
                             <thead>
                                 <tr>
                                     <th>ORGANIZADOR</th>
@@ -99,8 +103,7 @@
                                         <!-- Solo se puede eliminar si no tiene eventos (el servicio también lo valida) -->
                                         <form th:if="${o.eventos == null or #lists.isEmpty(o.eventos)}" class="form-inline"
                                               th:action="@{/admin/organizadores/eliminar}" method="post"
-                                              th:data-nombre="${o.nombre}"
-                                              onsubmit="return confirm('¿Eliminar la cuenta de ' + this.dataset.nombre + '?');">
+                                              th:data-confirmar="|¿Eliminar la cuenta de ${o.nombre}?|">
                                             <input type="hidden" name="id" th:value="${o.id}">
                                             <button type="submit" class="btn-tabla btn-tabla-peligro"><i class="fas fa-trash"></i> Eliminar</button>
                                         </form>
@@ -109,7 +112,7 @@
                                     </td>
                                 </tr>
                                 <tr th:if="${#lists.isEmpty(organizadores)}">
-                                    <td colspan="4" class="text-sm text-light-gray" style="text-align: center; padding: 20px;">
+                                    <td colspan="4" class="text-sm text-light-gray celda-vacia">
                                         Todavía no hay organizadores registrados.
                                     </td>
                                 </tr>

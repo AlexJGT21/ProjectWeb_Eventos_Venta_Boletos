@@ -1,18 +1,21 @@
+/* Fuentes y variables de marca: base.css (se carga antes que este archivo) */
+
 :root {
-    --primary-color: #e91e63;
-    --bg-color: #f4f5f8;
-    --sidebar-bg: #ffffff;
+    /* Mismo diseño que el resto del sitio: colores y fuentes de base.css */
+    --primary-color: var(--color-accent);
+    --bg-color: var(--color-bg-light);
+    --sidebar-bg: var(--color-white);
     --text-dark: #1e1e2d;
     --text-light: #7e8299;
     --border-color: #e4e6ef;
-    --card-bg: #ffffff;
+    --card-bg: var(--color-white);
 }
 
 * { 
     box-sizing: border-box; 
     margin: 0; 
     padding: 0; 
-    font-family: 'Segoe UI', system-ui, sans-serif; 
+    font-family: var(--font-body);
 }
 
 body { 
@@ -245,32 +248,65 @@ body {
 
 /* Acciones de la tabla de inventario y edición de eventos */
 .table-actions a { color: inherit; text-decoration: none; }
-.table-actions a:hover { color: var(--primary-color, #e91e63); }
-.link-editar-evento { font-size: 12px; font-weight: 600; color: var(--primary-color, #e91e63); text-decoration: none; margin-top: 6px; }
+.table-actions a:hover { color: var(--primary-color); }
+.link-editar-evento { font-size: 12px; font-weight: 600; color: var(--primary-color); text-decoration: none; margin-top: 6px; }
 .link-editar-evento:hover { text-decoration: underline; }
 .aviso-panel { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; border-radius: 10px; padding: 10px 14px; font-size: 13px; margin-bottom: 16px; }
+.aviso-panel-error { background: #fff1f2; color: #9f1239; border-color: #fecdd3; }
 
-/* --- Perfil del organizador y panel de administración --- */
-.form-group input[type="email"], .form-group input[type="password"], .form-group input[type="tel"], .form-group input[type="date"] { width: 100%; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: #f9f9f9; font-size: 14px; outline: none; }
-.form-group input[readonly] { color: var(--text-light); cursor: not-allowed; }
+/* Acciones del evento seleccionado (Editar / Eliminar) */
+.acciones-evento { display: flex; align-items: center; gap: 14px; margin-top: 6px; }
+.acciones-evento .link-editar-evento { margin-top: 0; }
+.link-eliminar-evento {
+    font-size: 12px; font-weight: 600; color: #9f1239; background: none; border: none;
+    padding: 0; cursor: pointer; font-family: inherit;
+}
+.link-eliminar-evento:hover { text-decoration: underline; }
+
+/* Tooltip de la gráfica de ventas por día (panel-organizador.js) */
+.line-chart-wrapper[data-ventas] { cursor: crosshair; }
+.grafica-guia {
+    position: absolute; top: 0; bottom: 0; width: 1px;
+    background: rgba(230, 0, 92, 0.35); pointer-events: none; display: none;
+}
+.grafica-punto {
+    position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%;
+    background: #fff; border: 3px solid var(--primary-color); pointer-events: none; display: none;
+}
+.grafica-tooltip {
+    position: absolute; transform: translate(-50%, calc(-100% - 14px));
+    background: #1e1e2d; color: #fff; font-size: 12px; font-weight: 600; white-space: nowrap;
+    padding: 6px 10px; border-radius: 8px; pointer-events: none; display: none;
+}
+.grafica-tooltip strong { color: #ff8ab4; }
+
+/* Clases que antes eran estilos escritos dentro del HTML */
+.staff-titulo { margin-bottom: 5px; }
+.staff-descripcion { opacity: 0.8; }
+.btn-pink-light:disabled { opacity: 0.6; cursor: not-allowed; }
+a.btn-purple-dark { text-decoration: none; }
+.grafica-etiquetas { display: flex; justify-content: space-between; }
+.text-center { text-align: center; }
+.sin-margen { margin: 0; }
+.celda-vacia { text-align: center; padding: 20px; }
+
+/* --- Panel de administración (templates/admin) --- */
+.form-group input[type="email"], .form-group input[type="password"], .form-group input[type="tel"] { width: 100%; padding: 10px 12px; border: 1px solid var(--border-color); border-radius: 8px; background: #f9f9f9; font-size: 14px; outline: none; }
 .form-group small { display: block; font-size: 11px; color: var(--text-light); margin-top: 4px; }
-.aviso-panel.aviso-error { background: #fff1f2; color: #9f1239; border-color: #fecdd3; }
 .admin-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
 .acciones-rapidas { display: grid; grid-template-columns: 1fr; gap: 15px; margin-bottom: 30px; }
 .accion-rapida { display: flex; align-items: center; gap: 15px; text-decoration: none; color: var(--text-dark); margin-bottom: 0; transition: border-color 0.2s; }
 .accion-rapida:hover { border-color: var(--primary-color); }
 .accion-rapida i { font-size: 20px; color: var(--primary-color); }
 .accion-rapida span { display: block; font-size: 12px; color: var(--text-light); margin-top: 3px; }
-.btn-tabla { background: #f4f5f8; color: var(--text-dark); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; }
+.btn-tabla { background: #f4f5f8; color: var(--text-dark); border: 1px solid var(--border-color); border-radius: 6px; padding: 6px 10px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
 .btn-tabla:hover { border-color: var(--primary-color); color: var(--primary-color); }
 .btn-tabla-peligro { color: #b91c1c; }
 .btn-tabla-peligro:hover { border-color: #b91c1c; color: #b91c1c; background: #fff1f2; }
 .form-inline { display: inline; margin: 0; }
 .pill-cancelado { background: #fee2e2; color: #b91c1c; }
 .pill-programado { background: #e0e7ff; color: #4338ca; }
-.perfil-resumen { list-style: none; }
-.perfil-resumen li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--border-color); font-size: 13px; }
-.perfil-resumen li span { color: var(--text-light); }
+.tabla-organizadores { min-width: 600px; }
 
 @media (min-width: 768px) {
     .acciones-rapidas { grid-template-columns: repeat(2, 1fr); }

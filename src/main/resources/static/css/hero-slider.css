@@ -1,69 +1,13 @@
-/* FUENTE DISPLAY (MuseoModerno) */
-@font-face {
-    font-family: 'MuseoModerno';
-    src: url('../fonts/MuseoModerno-VariableFont_wght.ttf') format('truetype');
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
-}
+/* Fuentes y variables de marca: base.css (se carga antes que este archivo) */
 
-@font-face {
-    font-family: 'MuseoModerno';
-    src: url('../fonts/MuseoModerno-Italic-VariableFont_wght.ttf') format('truetype');
-    font-weight: 100 900;
-    font-style: italic;
-    font-display: swap;
-}
-
-/* FUENTE HEADLINE (Myriad Pro Bold) */
-@font-face {
-    font-family: 'Myriad Pro Bold';
-    src: url('../fonts/MYRIADPRO-BOLD.otf') format('opentype');
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
-
-/* FUENTE CUERPO DE TEXTO (Montserrat) */
-@font-face {
-    font-family: 'Montserrat';
-    src: url('../fonts/Montserrat-VariableFont_wght.ttf') format('truetype');
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Montserrat';
-    src: url('../fonts/Montserrat-Italic-VariableFont_wght.ttf') format('truetype');
-    font-weight: 100 900;
-    font-style: italic;
-    font-display: swap;
-}
-
-/* =========================================================
-   2. VARIABLES COMPLETA DE MARCA Y SLIDER
-   ========================================================= */
+/* Colores propios del carrusel */
 :root {
-    /* --- Paleta Oficial de Marca (Konticket) --- */
-    --color-primary: #0A1547;        /* Azul Oscuro Primario */
-    --color-accent: #E6005C;         /* Rosa Neón de Acento */
-    --color-secondary-pink: #FFC0FE; /* Rosa Pastel Secundario */
-    --color-white: #FFFFFF;          /* Blanco */
-    --color-dark: #000000;           /* Negro */
-
-    /* --- Variables del Slider Nocturno --- */
     --color-card-bg: #090A1A;
     --color-accent-glow: rgba(230, 0, 92, 0.35);
     --color-glass-bg: rgba(255, 255, 255, 0.12);
     --color-glass-border: rgba(255, 255, 255, 0.15);
     --color-text-light: #CBD5E1;
-    --color-text-muted: #94A3B8;
-
-    /* --- Tipografías Oficiales --- */
-    --font-display: 'MuseoModerno', sans-serif;
-    --font-heading: 'Myriad Pro Bold', sans-serif;
-    --font-body: 'Montserrat', sans-serif;
+    --hero-text-muted: #94A3B8;
 }
 
 /* =========================================================
@@ -207,7 +151,7 @@
 .event-description {
     font-family: var(--font-body);
     font-size: 15px;
-    color: var(--color-text-muted);
+    color: var(--hero-text-muted);
     max-width: 680px;
     line-height: 1.5;
 }
@@ -222,7 +166,7 @@
 
 .price-container {
     font-size: 14px;
-    color: var(--color-text-muted);
+    color: var(--hero-text-muted);
 }
 
 .price-amount {
@@ -303,7 +247,7 @@
 }
 
 .dot-btn:hover {
-    background-color: var(--color-text-muted);
+    background-color: var(--hero-text-muted);
 }
 
 #slide-1:checked ~ .slider-container .slider-track {
@@ -358,3 +302,12 @@
     flex-wrap: wrap;
     gap: 16px;
 }
+
+/* Riel según cuántos eventos destacados hay (index.html agrega slider-1, slider-2 o slider-3).
+   Con 3 eventos se usan las reglas de arriba (300%). */
+.hero-slider-section.slider-2 .slider-track { width: 200%; }
+.hero-slider-section.slider-2 .slider-track .event-card { width: 50%; }
+.hero-slider-section.slider-2 #slide-2:checked ~ .slider-container .slider-track { transform: translateX(-50%); }
+
+.hero-slider-section.slider-1 .slider-track { width: 100%; }
+.hero-slider-section.slider-1 .slider-track .event-card { width: 100%; }

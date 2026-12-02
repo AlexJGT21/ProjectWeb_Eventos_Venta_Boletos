@@ -2,9 +2,11 @@ package com.example.Proyecto_Eventos_Venta_Boletos.service;
 
 import com.example.Proyecto_Eventos_Venta_Boletos.EstadosENUM.EstadoEventoENUM;
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Administrador;
+import com.example.Proyecto_Eventos_Venta_Boletos.model.Asistente;
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Evento;
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Organizador;
 import com.example.Proyecto_Eventos_Venta_Boletos.repository.AdministradorRepository;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.AsistenteRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.repository.CompraRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.repository.EventoRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.repository.OrganizadorRepository;
@@ -31,17 +33,20 @@ public class AdminService {
     private final OrganizadorRepository organizadorRepository;
     private final EventoRepository eventoRepository;
     private final CompraRepository compraRepository;
+    private final AsistenteRepository asistenteRepository;
     private final PasswordEncoder passwordEncoder;
 
     public AdminService(AdministradorRepository administradorRepository,
                         OrganizadorRepository organizadorRepository,
                         EventoRepository eventoRepository,
                         CompraRepository compraRepository,
+                        AsistenteRepository asistenteRepository,
                         PasswordEncoder passwordEncoder) {
         this.administradorRepository = administradorRepository;
         this.organizadorRepository = organizadorRepository;
         this.eventoRepository = eventoRepository;
         this.compraRepository = compraRepository;
+        this.asistenteRepository = asistenteRepository;
         this.passwordEncoder = passwordEncoder; // Requerido para cifrar credenciales
     }
 
@@ -50,7 +55,7 @@ public class AdminService {
     @Transactional
     public Administrador registrarAdministrador(Administrador admin) {
         String correo = normalizarCorreo(admin.getCorreo());
-        // No se permiten correos duplicados (ni repetidos con un organizador)
+        // No se permiten correos duplicados (ni repetidos con un organizador o asistente)
         if (correoRegistrado(correo)) {
             throw new IllegalStateException("El correo ya está registrado en el sistema.");
         }
@@ -92,8 +97,8 @@ public class AdminService {
         if (nombre.length() < 3 || nombre.length() > 50) {
             throw new IllegalStateException("El nombre debe tener entre 3 y 50 caracteres.");
         }
-        if (telefono.isEmpty()) {
-            throw new IllegalStateException("Escribe un teléfono de contacto.");
+        if (!telefono.replaceAll("[\\s()-]", "").matches("^\\+?[0-9]{10,13}$")) {
+            throw new IllegalStateException("Escribe un teléfono de 10 dígitos.");
         }
         if (!correo.matches(PATRON_CORREO)) {
             throw new IllegalStateException("El correo electrónico no es válido.");
@@ -101,8 +106,8 @@ public class AdminService {
         if (correoRegistrado(correo)) {
             throw new IllegalStateException("Ya existe un usuario con el correo " + correo + ".");
         }
-        if (contrasenia.length() < 8) {
-            throw new IllegalStateException("La contraseña debe tener al menos 8 caracteres.");
+        if (contrasenia.length() < 8 || contrasenia.length() > 64) {
+            throw new IllegalStateException("La contraseña debe tener entre 8 y 64 caracteres.");
         }
 
         Organizador organizador = Organizador.builder()
@@ -204,8 +209,12 @@ public class AdminService {
 
     // --- Auxiliares ---
 
+    // El correo es el usuario para iniciar sesión: no puede repetirse entre administradores,
+    // organizadores ni asistentes con cuenta (los que compraron sin registrarse no cuentan)
     private boolean correoRegistrado(String correo) {
-        return administradorRepository.existsByCorreo(correo) || organizadorRepository.existsByCorreo(correo);
+        return administradorRepository.existsByCorreo(correo)
+                || organizadorRepository.existsByCorreo(correo)
+                || asistenteRepository.findByCorreo(correo).filter(Asistente::isCuentaActiva).isPresent();
     }
 
     private static String normalizarCorreo(String correo) {

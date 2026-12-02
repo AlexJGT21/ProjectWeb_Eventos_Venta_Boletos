@@ -1,65 +1,4 @@
-/* FUENTE DISPLAY (MuseoModerno) */
-@font-face {
-    font-family: 'MuseoModerno';
-    src: url('../fonts/MuseoModerno-VariableFont_wght.ttf') format('truetype');
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'MuseoModerno';
-    src: url('../fonts/MuseoModerno-Italic-VariableFont_wght.ttf') format('truetype');
-    font-weight: 100 900;
-    font-style: italic;
-    font-display: swap;
-}
-
-/* FUENTE HEADLINE (Myriad Pro Bold) */
-@font-face {
-    font-family: 'Myriad Pro Bold';
-    src: url('../fonts/MYRIADPRO-BOLD.otf') format('opentype');
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
-
-/* FUENTE CUERPO DE TEXTO (Montserrat) */
-@font-face {
-    font-family: 'Montserrat';
-    src: url('../fonts/Montserrat-VariableFont_wght.ttf') format('truetype');
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Montserrat';
-    src: url('../fonts/Montserrat-Italic-VariableFont_wght.ttf') format('truetype');
-    font-weight: 100 900;
-    font-style: italic;
-    font-display: swap;
-}
-
-:root {
-    --color-primary: #0A1547;
-    --color-accent: #E6005C;
-    --color-secondary-pink: #FFC0FE;
-    --color-white: #FFFFFF;
-    --color-dark: #000000;
-    --color-bg-light: #F3F3F8;
-    --color-bg-hover: #F9FAFB;
-    --color-text-main: #1A1A1A;
-    --color-text-dark: #111827;
-    --color-text-muted: #8E8E93;
-    --color-text-subtle: #6B7280;
-
-    /* --- Tipografías Oficiales --- */
-    --font-display: 'MuseoModerno', sans-serif;
-    --font-heading: 'Myriad Pro Bold', sans-serif;
-    --font-body: 'Montserrat', sans-serif;
-}
-
+/* Fuentes y variables de marca: base.css (se carga antes que este archivo) */
 
 /* Contenedor principal de la Billetera */
 .wallet-container {
@@ -771,11 +710,137 @@
 
 .link-cartelera:hover { text-decoration: underline; }
 
+/* Botones que ahora son enlaces (<a>) */
+a.btn-select-ticket,
+a.btn-download-pdf {
+    text-decoration: none;
+}
+
+/* El QR lo genera el servidor como <svg>: que ocupe toda la caja */
+.qr-box svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* Mensaje cuando una pestaña no tiene boletos */
+.wallet-vacio {
+    background: var(--color-white);
+    border: 1px dashed #CBD5E1;
+    border-radius: 16px;
+    padding: 32px 20px;
+    text-align: center;
+    color: var(--color-text-subtle);
+    font-size: 14px;
+    margin-bottom: 32px;
+}
+
+.wallet-vacio a {
+    color: var(--color-accent);
+    font-weight: 700;
+}
+
+/* Búsqueda de compra por correo + código de pedido (sin cuenta) */
+.buscar-compra-card {
+    background: var(--color-white);
+    border-radius: 20px;
+    padding: 28px;
+    box-shadow: 0 4px 20px rgba(10, 21, 71, 0.06);
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    margin-bottom: 40px;
+}
+
+.buscar-compra-info p {
+    color: var(--color-text-subtle);
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 12px 0 20px;
+}
+
+.buscar-compra-acciones {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.buscar-compra-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background: var(--color-bg-light);
+    border-radius: 16px;
+    padding: 20px;
+}
+
+.buscar-compra-form label {
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--color-primary);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    font-family: var(--font-heading), serif;
+}
+
+.buscar-compra-form input {
+    padding: 12px 14px;
+    border: 1px solid #E2E8F0;
+    border-radius: 10px;
+    font-size: 14px;
+    font-family: var(--font-body), serif;
+    outline: none;
+    margin-bottom: 6px;
+}
+
+.buscar-compra-form input:focus {
+    border-color: var(--color-accent);
+}
+
+.buscar-error {
+    background: #FEE2E2;
+    border: 1px solid #FCA5A5;
+    color: #991B1B;
+    padding: 10px 14px;
+    border-radius: 10px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.btn-buscar-primario,
+.btn-buscar-secundario {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-size: 13px;
+    font-weight: 800;
+    text-decoration: none;
+    cursor: pointer;
+    font-family: var(--font-heading), serif;
+    border: none;
+}
+
+.btn-buscar-primario {
+    background: var(--color-accent);
+    color: var(--color-white);
+}
+
+.btn-buscar-secundario {
+    background: var(--color-bg-light);
+    color: var(--color-primary);
+}
+
 /* RESPONSIVO */
 @media (max-width: 1024px) {
     .billetera-grid { grid-template-columns: 1fr; }
     .digital-pass-card { position: static; }
     .history-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 768px) {
+    .buscar-compra-card { grid-template-columns: 1fr; }
 }
 
 @media (max-width: 640px) {

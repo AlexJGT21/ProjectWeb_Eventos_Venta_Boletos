@@ -1,18 +1,21 @@
+/* Fuentes y variables de marca: base.css (se carga antes que este archivo) */
+
 :root {
-    --primary-color: #e91e63;
-    --bg-color: #f4f5f8;
-    --sidebar-bg: #ffffff;
+    /* Mismo diseño que el resto del sitio: colores y fuentes de base.css */
+    --primary-color: var(--color-accent);
+    --bg-color: var(--color-bg-light);
+    --sidebar-bg: var(--color-white);
     --text-dark: #1e1e2d;
     --text-light: #7e8299;
     --border-color: #e4e6ef;
-    --card-bg: #ffffff;
+    --card-bg: var(--color-white);
 }
 
 * { 
     box-sizing: border-box; 
     margin: 0; 
     padding: 0; 
-    font-family: 'Segoe UI', system-ui, sans-serif; 
+    font-family: var(--font-body);
 }
 
 body { 
@@ -327,3 +330,62 @@ input:checked + .slider:before { transform: translateX(18px); }
 .fila-zona.activa { opacity: 1; }
 .zona-nombre { display: flex; align-items: center; gap: 6px; }
 .color-zona { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+
+/* ---Clases que antes eran estilos escritos dentro de formEvento.html y de form-evento.js--- */
+
+/* El atributo hidden debe ganarle al display de estas cajas (form-evento.js las muestra y oculta) */
+.aviso-modalidad[hidden],
+.panel-mapa[hidden],
+.form-desplegable[hidden],
+.ticket-card-detailed[hidden],
+#seccionTiposGenerales[hidden] { display: none; }
+
+.nombre-archivo { font-size: 12px; color: var(--text-light); margin-top: 6px; }
+
+/* Encabezados de las secciones del Paso 3 */
+.encabezado-seccion { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 15px; }
+.titulo-seccion { font-size: 18px; margin-bottom: 4px; color: var(--text-dark); }
+.subtitulo-seccion { font-size: 12px; color: var(--text-light); }
+.badge-fases { background: #fdf2f6; color: var(--primary-color); padding: 5px 12px; border-radius: 20px; font-size: 11px; font-weight: bold; }
+
+/* Formularios desplegables (nueva fase / nuevo boleto) */
+.form-desplegable { border: 1px solid var(--border-color); }
+.form-fase { background: #fafafa; border-radius: 8px; padding: 15px; margin-top: 15px; }
+.form-boleto { background: #fff; border-radius: 12px; padding: 20px; margin-bottom: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+.acciones-form { display: flex; gap: 10px; justify-content: flex-end; }
+.acciones-form-boleto { margin-top: 15px; }
+.btn-compacto { padding: 8px 15px; width: auto; }
+.form-boleto .btn-compacto { padding: 10px 20px; }
+.btn-text { color: var(--primary-color); background: none; border: none; font-weight: 600; cursor: pointer; font-size: 13px; }
+
+/* Venta escalonada */
+.toggle-info { display: flex; gap: 15px; align-items: center; }
+.toggle-titulo { font-size: 13px; }
+.toggle-descripcion { font-size: 11px; color: var(--text-light); margin-top: 2px; }
+
+/* Modalidad de asignación de espacios */
+.card-modalidad { display: flex; justify-content: space-between; align-items: center; padding: 15px 20px; }
+.modalidad-titulo { font-size: 14px; }
+.modalidad-descripcion { font-size: 11px; color: var(--text-light); }
+.resumen-mapa { text-align: right; font-size: 12px; }
+
+/* Resumen de aforo y proyección (Entrada General) */
+.resumen-aforo { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; margin-bottom: 15px; background: #fafafa; }
+.resumen-aforo strong { font-size: 13px; }
+
+/* Tarjetas de tipo de boleto */
+.ticket-nombre { font-size: 14px; }
+.badge-activo { background: #fdf2f6; color: var(--primary-color); }
+.badge-vendidos { background: #eef2ff; color: #3730a3; }
+.badge-programada { color: var(--text-light); background: #eee; }
+.ticket-descripcion { font-size: 11px; color: var(--text-light); margin-top: 3px; }
+.ticket-precio-etiqueta { font-size: 9px; color: var(--text-light); font-weight: bold; }
+.ticket-precio { font-size: 18px; font-weight: bold; color: var(--text-dark); }
+.ticket-precio-vip { color: var(--primary-color); }
+.ticket-precio-moneda { font-size: 11px; color: var(--text-light); }
+.texto-vip { color: var(--primary-color); font-weight: bold; }
+.ticket-actions i.accion-deshabilitada { opacity: 0.35; cursor: not-allowed; }
+
+/* Paso 4 */
+.estado-publicacion { margin-top: 15px; }
+.publish-descripcion { font-size: 13px; color: var(--text-light); margin-bottom: 15px; }

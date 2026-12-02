@@ -15,6 +15,9 @@ import java.util.Map;
  * Sube y borra imágenes en Cloudinary. En la base de datos solo se guarda la URL pública
  * y el public_id que regresa Cloudinary; el archivo nunca se guarda dentro de la entidad.
  *
+ * NOTA: por ahora las imágenes de los eventos se guardan en la base de datos (ver Evento y
+ * OrganizadorService), así que esta clase no se usa; se conserva por si después se cambia a Cloudinary.
+ *
  * La cuenta se configura con la variable de entorno CLOUDINARY_URL
  * (cloudinary://API_KEY:API_SECRET@CLOUD_NAME), ver application.properties.
  */
@@ -32,7 +35,7 @@ public class ImagenService {
     public ImagenService(@Value("${cloudinary.url:}") String cloudinaryUrl) {
         this.cloudinary = (cloudinaryUrl == null || cloudinaryUrl.isBlank()) ? null : new Cloudinary(cloudinaryUrl);
         if (this.cloudinary == null) {
-            log.warn("Cloudinary no está configurado (CLOUDINARY_URL vacía): no se podrán subir imágenes de eventos.");
+            log.debug("Cloudinary no está configurado (CLOUDINARY_URL vacía); las imágenes se guardan en la base de datos.");
         }
     }
 

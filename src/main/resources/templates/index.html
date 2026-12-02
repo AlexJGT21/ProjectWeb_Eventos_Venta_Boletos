@@ -4,9 +4,15 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Konticket</title>
+    <!-- Fuentes y colores de marca compartidos (se carga antes que el CSS de la página) -->
+    <link rel="stylesheet" th:href="@{/css/base.css}" href="/css/base.css">
     <link rel="stylesheet" th:href="@{/css/header.css}" href="/css/header.css">
     <link rel="stylesheet" th:href="@{/css/hero-slider.css}" href="/css/hero-slider.css">
     <link rel="stylesheet" th:href="@{/css/events-grid.css}" href="/css/events-grid.css">
+    <!-- comun.js: buscador con sugerencias y menú (todas las páginas con header) -->
+    <script th:src="@{/js/comun.js}" src="/js/comun.js" defer></script>
+    <!-- catalogo.js: filtros automáticos, carrusel automático y eventos guardados -->
+    <script th:src="@{/js/catalogo.js}" src="/js/catalogo.js" defer></script>
 </head>
 <body>
 
@@ -24,34 +30,25 @@
 
     <!-- Sección del Slider Hero -->
     <!-- Carrusel con los próximos eventos reales (hasta 3) -->
-    <section class="hero-slider-section" th:unless="${#lists.isEmpty(destacados)}">
+    <!-- El riel mide 300% para 3 eventos; la clase slider-1 / slider-2 lo ajusta si hay menos (hero-slider.css) -->
+    <section class="hero-slider-section" th:unless="${#lists.isEmpty(destacados)}"
+             th:classappend="'slider-' + ${#lists.size(destacados)}">
         <input type="radio" name="hero-slider" th:each="d, st : ${destacados}"
                th:id="'slide-' + ${st.count}" th:checked="${st.first}" class="slider-radio">
-
-        <!-- El riel mide 300% para 3 eventos; se ajusta si hay menos -->
-        <style th:if="${#lists.size(destacados) == 2}">
-            .slider-track { width: 200%; }
-            .slider-track .event-card { width: 50%; }
-            #slide-2:checked ~ .slider-container .slider-track { transform: translateX(-50%); }
-        </style>
-        <style th:if="${#lists.size(destacados) == 1}">
-            .slider-track { width: 100%; }
-            .slider-track .event-card { width: 100%; }
-        </style>
 
         <div class="slider-container">
             <div class="slider-track">
 
                 <article class="event-card" th:each="d, st : ${destacados}">
                     <!-- Banner del evento (si tiene) detrás del degradado del carrusel -->
-                    <img th:if="${d.imagenUrl != null}" class="event-card-bg" th:src="${d.imagenUrl}" alt="">
+                    <img th:if="${d.imagenEvento != null}" class="event-card-bg" th:src="@{/eventos/{id}/imagen(id=${d.id})}" alt="">
                     <div class="event-card-overlay"></div>
                     <div class="event-card-content">
                         <div class="card-top-bar">
                             <div class="top-left-badges">
                                 <span class="badge badge-featured"><span class="dot"></span> <span th:text="${st.first} ? 'PRÓXIMO EVENTO' : 'EVENTO DESTACADO'">EVENTO DESTACADO</span></span>
                                 <span class="badge badge-glass" th:if="${d.disponible}">Quedan <span th:text="${d.boletosDisponibles}">0</span> boletos</span>
-                                <span class="badge badge-glass" th:unless="${d.disponible}">Agotado</span>
+                                <span class="badge badge-glass" th:unless="${d.disponible}" th:text="${d.conBoletos} ? 'Agotado' : 'Boletos próximamente'">Agotado</span>
                             </div>
                             <div class="top-right-badges" th:if="${d.organizador != null}">
                                 <span class="badge badge-glass">Organizado por: <strong th:text="${d.organizador.nombre}">Organizador</strong></span>
@@ -63,10 +60,13 @@
                             <p class="event-description" th:text="${d.descripcion}">Descripción</p>
                         </div>
                         <div class="card-footer">
-                            <div class="price-container">Entradas desde <span class="price-amount"><span th:text="'$' + ${#numbers.formatDecimal(d.precioMinimo, 1, 'COMMA', 0, 'POINT')}">$0</span> <small>MXN</small></span></div>
+                            <div class="price-container" th:if="${d.conBoletos}">Entradas desde <span class="price-amount"><span th:text="'$' + ${#numbers.formatDecimal(d.precioMinimo, 1, 'COMMA', 0, 'POINT')}">$0</span> <small>MXN</small></span></div>
+                            <!-- Sin tipos de boleto todavía: no se muestra "Desde $0" -->
+                            <div class="price-container" th:unless="${d.conBoletos}">Boletos <span class="price-amount">próximamente</span></div>
                             <div class="card-actions">
                                 <label class="btn-save">
-                                    <input type="checkbox" class="save-checkbox">
+                                    <!-- catalogo.js guarda la marca en localStorage -->
+                                    <input type="checkbox" class="save-checkbox" th:data-evento-id="${d.id}">
                                     <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
                                     Guardar
                                 </label>
@@ -87,7 +87,8 @@
     <!-- Sección de Filtros y Cartelera -->
     <section class="events-main-section">
 
-        <form method="GET" th:action="@{/eventos}" class="filters-container">
+        <!-- catalogo.js aplica los filtros en cuanto cambian (el botón "Filtrar" queda por si no hay JavaScript) -->
+        <form method="GET" th:action="@{/eventos}" class="filters-container" id="form-filtros">
             <!-- Conserva lo escrito en el buscador del header al aplicar filtros -->
             <input type="hidden" name="q" th:if="${param.q != null}" th:value="${param.q[0]}">
             <div class="filters-top-row">
@@ -138,9 +139,11 @@
             <div class="filters-bottom-row">
                 <div class="price-filter">
                     <span class="filter-sublabel">HASTA:</span>
-                    <span class="price-value" th:text="'$' + ${precioMaxSeleccionado != null ? precioMaxSeleccionado : 1500} + ' MXN'">$1,500 MXN</span>
+                    <!-- 1500 (el máximo del control) significa "sin límite" -->
+                    <span class="price-value"
+                          th:text="${precioMaxSeleccionado == null or precioMaxSeleccionado >= 1500} ? 'Sin límite' : '$' + ${#numbers.formatInteger(precioMaxSeleccionado, 1, 'COMMA')} + ' MXN'">Sin límite</span>
                     <input type="range" name="precioMax" min="50" max="1500" step="50"
-                           th:value="${precioMaxSeleccionado != null ? precioMaxSeleccionado : 1500}"
+                           th:value="${precioMaxSeleccionado != null ? #numbers.formatInteger(precioMaxSeleccionado, 1, 'NONE') : 1500}"
                            class="price-range-slider">
                 </div>
 
@@ -169,22 +172,33 @@
             <span class="update-badge">ACTUALIZADO EN VIVO</span>
             <h2 class="section-title" th:text="${tituloPagina}">Catálogo de Eventos Locales</h2>
             <p class="section-subtitle">Mostrando eventos confirmados en la región</p>
+            <!-- Muestra solo los eventos guardados de esta lista (catalogo.js) -->
+            <button type="button" class="btn-ver-guardados" id="btn-ver-guardados" aria-pressed="false" hidden>
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+                Mis guardados (<span id="contador-guardados">0</span>)
+            </button>
         </div>
 
-        <p th:if="${#lists.isEmpty(eventos)}" class="section-subtitle" style="text-align: center; padding: 40px 0;">
+        <p class="section-subtitle sin-guardados" id="sin-guardados" hidden>
+            Ninguno de los eventos de esta lista está guardado. Usa el botón de guardar de cada evento para tenerlo a la mano.
+        </p>
+
+        <p th:if="${#lists.isEmpty(eventos)}" class="section-subtitle catalogo-vacio">
             No encontramos eventos con esos filtros. <a th:href="@{/eventos}">Ver todo el catálogo</a>
         </p>
 
         <div class="events-grid">
 
-            <article class="event-card-item" th:each="evento : ${eventos}">
+            <article class="event-card-item" th:each="evento : ${eventos}" th:data-evento-id="${evento.id}">
 
-                <a class="card-thumb" th:href="@{/venta-boletos(id=${evento.id})}" style="display: block;">
-                    <img th:src="${evento.imagenUrl != null} ? ${evento.imagenUrl} : @{/img/default-event.jpg}" src="../img/default-event.jpg" th:alt="${evento.nombre}">
+                <a class="card-thumb" th:href="@{/venta-boletos(id=${evento.id})}">
+                    <!-- loading="lazy": la imagen se descarga hasta que la tarjeta está por aparecer en pantalla -->
+                    <img th:src="${evento.imagenEvento != null} ? @{/eventos/{id}/imagen(id=${evento.id})} : @{/img/default-event.jpg}" src="../img/default-event.jpg" th:alt="${evento.nombre}"
+                         loading="lazy" decoding="async">
 
                     <span class="badge-status"
                           th:classappend="${evento.disponible} ? 'badge-pink' : 'badge-disabled'"
-                          th:text="${evento.disponible} ? 'DISPONIBLE' : 'AGOTADO'">
+                          th:text="${evento.disponible} ? 'DISPONIBLE' : (${evento.conBoletos} ? 'AGOTADO' : 'PRÓXIMAMENTE')">
                         DISPONIBLE
                     </span>
 
@@ -195,15 +209,20 @@
                     <div class="card-category-row">
                         <span class="card-category" th:text="${evento.categoria}">EVENTO LOCAL</span>
                         <span class="card-organizer" th:text="${evento.organizador != null ? evento.organizador.nombre : ''}">Konticket</span>
+                        <!-- Guardar evento (catalogo.js lo recuerda en este navegador con localStorage) -->
+                        <label class="btn-guardar-tarjeta" title="Guardar evento">
+                            <input type="checkbox" class="save-checkbox" th:data-evento-id="${evento.id}" aria-label="Guardar evento">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m19 21-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path></svg>
+                        </label>
                     </div>
 
                     <h3 class="card-event-title">
-                        <a th:href="@{/venta-boletos(id=${evento.id})}" th:text="${evento.nombre}" style="color: inherit; text-decoration: none;">Nombre del Evento</a>
+                        <a th:href="@{/venta-boletos(id=${evento.id})}" th:text="${evento.nombre}" class="card-event-link">Nombre del Evento</a>
                     </h3>
                     <p class="card-venue" th:text="${evento.lugar}">Lugar</p>
 
                     <div class="card-footer-action">
-                        <div class="price-box">
+                        <div class="price-box" th:if="${evento.conBoletos}">
                             <small>Desde</small>
                             <div class="price-tag" th:text="'$' + ${#numbers.formatDecimal(evento.precioMinimo, 1, 'COMMA', 2, 'POINT')} + ' MXN'">
                                 $150 MXN
@@ -215,7 +234,14 @@
                            class="btn-action btn-dark">
                             Ver Boletos
                         </a>
-                        <span th:if="${!evento.disponible}" class="btn-action btn-disabled">
+                        <!-- Sin tipos de boleto todavía: no se muestra "Desde $0" -->
+                        <div class="price-box" th:unless="${evento.conBoletos}">
+                            <small>Boletos</small>
+                            <div class="price-tag">Próximamente</div>
+                        </div>
+
+                        <span th:if="${!evento.disponible}" class="btn-action btn-disabled"
+                              th:text="${evento.conBoletos} ? 'Agotado' : 'Próximamente'">
                             Agotado
                         </span>
                     </div>

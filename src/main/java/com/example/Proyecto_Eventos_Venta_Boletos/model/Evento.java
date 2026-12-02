@@ -48,20 +48,14 @@ public class Evento {
     @Column(name = "fechaHoraEvento", nullable = false)
     private LocalDateTime fechaHoraEvento;
 
-    // Banner del evento. El archivo se sube a Cloudinary; aquí solo se guarda su URL pública
-    // y su public_id (para poder borrarlo de Cloudinary cuando se reemplaza).
-    @Column(name = "imagenUrl", length = 500)
-    private String imagenUrl;
+    @Lob
+    @Column(name = "imagenEvento", columnDefinition = "LONGBLOB")
+    private byte[] imagenEvento;
 
-    @Column(name = "imagenPublicId", length = 200)
-    private String imagenPublicId;
-
-    // Croquis opcional subido en el Paso 2 (imagen de referencia para eventos de entrada general), también en Cloudinary
-    @Column(name = "croquisUrl", length = 500)
-    private String croquisUrl;
-
-    @Column(name = "croquisPublicId", length = 200)
-    private String croquisPublicId;
+    // Croquis opcional subido en el Paso 2 (imagen de referencia para eventos de entrada general)
+    @Lob
+    @Column(name = "croquis", columnDefinition = "LONGBLOB")
+    private byte[] croquis;
 
     @Column(name = "capacidad", nullable = false)
     private Integer capacidad;
@@ -125,29 +119,16 @@ public class Evento {
                 .sum();
     }
 
+    // true si el organizador ya configuró al menos un tipo de boleto (si no, el evento sale como "Próximamente")
+    public boolean isConBoletos() {
+        return !getTiposBoleto().isEmpty();
+    }
+
     // Boletos vendidos sumando todos los tipos (tabla de eventos del administrador)
     public Integer getBoletosVendidos() {
         return getTiposBoleto().stream()
                 .mapToInt(b -> b.getCantidadVendida() != null ? b.getCantidadVendida() : 0)
                 .sum();
-    }
-
-    public boolean isDisponible() {
-        return getBoletosDisponibles() > 0
-                && estadoEvento != EstadoEventoENUM.AGOTADO
-                && estadoEvento != EstadoEventoENUM.CANCELADO
-                && estadoEvento != EstadoEventoENUM.PAUSADO
-                && (fechaHoraEvento == null || fechaHoraEvento.isAfter(LocalDateTime.now()));
-    }
-
-    // Compatibilidad: vistas anteriores consultan "imagenEvento" y "croquis" para saber si el evento
-    // tiene imagen. Ahora devuelven la URL de Cloudinary (o null si no tiene).
-    public String getImagenEvento() {
-        return imagenUrl;
-    }
-
-    public String getCroquis() {
-        return croquisUrl;
     }
 
     public boolean isCancelado() {
@@ -157,6 +138,14 @@ public class Evento {
     // true si la fecha del evento ya pasó
     public boolean isFinalizado() {
         return fechaHoraEvento != null && fechaHoraEvento.isBefore(LocalDateTime.now());
+    }
+
+    public boolean isDisponible() {
+        return getBoletosDisponibles() > 0
+                && estadoEvento != EstadoEventoENUM.AGOTADO
+                && estadoEvento != EstadoEventoENUM.CANCELADO
+                && estadoEvento != EstadoEventoENUM.PAUSADO
+                && (fechaHoraEvento == null || fechaHoraEvento.isAfter(LocalDateTime.now()));
     }
 
     // "SÁBADO 26 DE SEPTIEMBRE, 2026" (carrusel del catálogo)

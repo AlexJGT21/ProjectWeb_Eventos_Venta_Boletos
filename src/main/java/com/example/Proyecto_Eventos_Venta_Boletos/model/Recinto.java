@@ -1,5 +1,6 @@
 package com.example.Proyecto_Eventos_Venta_Boletos.model;
 
+import java.util.Arrays;
 import java.util.List;
 
 import jakarta.persistence.*;
@@ -26,9 +27,9 @@ public class Recinto {
     @Column(name = "direccion", nullable = false, length = 30)
     private String direccion;
 
-    // Croquis del recinto en Cloudinary (solo se guarda la URL, no el archivo)
-    @Column(name = "croquisUrl", length = 500)
-    private String croquisUrl;
+    @Lob
+    @Column(name = "croquis", nullable = false, columnDefinition = "LONGBLOB")
+    private byte[] croquis;
 
     //LADO INVERSO
     @OneToMany(mappedBy = "recinto", cascade = CascadeType.ALL)
@@ -43,7 +44,7 @@ public class Recinto {
                 "id=" + id +
                 ", nombre='" + nombre + '\'' +
                 ", direccion='" + direccion + '\'' +
-                ", croquisUrl='" + croquisUrl + '\'' +
+                ", croquis='" + croquis + '\'' +
                 '}';
     }
 

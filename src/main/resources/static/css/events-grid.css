@@ -1,9 +1,4 @@
-:root {
-    --color-primary: #0A1547;
-    --color-accent: #E6005C;
-    --font-body: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-    --font-heading: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-}
+/* Fuentes y variables de marca: base.css (se carga antes que este archivo) */
 
 .events-main-section {
     max-width: 1200px;
@@ -269,6 +264,7 @@
 
 /* Imagen y Badges sobre la foto */
 .card-thumb {
+    display: block;
     position: relative;
     width: 100%;
     height: 160px;
@@ -495,4 +491,87 @@
         flex-direction: column;
         align-items: flex-start;
     }
+}
+
+/* ---EVENTOS GUARDADOS (catalogo.js)--- */
+
+/* El atributo hidden debe ganarle al display de las tarjetas y botones */
+.event-card-item[hidden],
+.btn-ver-guardados[hidden],
+.sin-guardados[hidden] {
+    display: none !important;
+}
+
+.card-organizer {
+    margin-left: auto;
+}
+
+/* Botón de guardar en cada tarjeta de la cartelera */
+.btn-guardar-tarjeta {
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    margin-left: 8px;
+    border-radius: 8px;
+    color: #94A3B8;
+    transition: color 0.2s, background-color 0.2s;
+}
+
+.btn-guardar-tarjeta:hover {
+    background-color: #F1F5F9;
+    color: var(--color-accent, #E6005C);
+}
+
+.btn-guardar-tarjeta.guardado {
+    color: var(--color-accent, #E6005C);
+}
+
+/* Que se vea el foco del teclado aunque la casilla esté oculta */
+.btn-guardar-tarjeta:focus-within,
+.btn-save:focus-within {
+    outline: 2px solid var(--color-accent, #E6005C);
+    outline-offset: 2px;
+}
+
+/* Filtro "Mis guardados" */
+.btn-ver-guardados {
+    margin-top: 12px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border-radius: 20px;
+    border: 1px solid #E2E8F0;
+    background: #FFFFFF;
+    color: var(--color-primary, #0A1547);
+    font-size: 13px;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+}
+
+.btn-ver-guardados.activo {
+    background: var(--color-accent, #E6005C);
+    border-color: var(--color-accent, #E6005C);
+    color: #FFFFFF;
+}
+
+.sin-guardados {
+    text-align: center;
+    padding: 32px 0;
+}
+
+/* Título del evento como enlace, con el color del título */
+.card-event-link {
+    color: inherit;
+    text-decoration: none;
+}
+
+/* Mensaje cuando los filtros no encuentran eventos */
+.catalogo-vacio {
+    text-align: center;
+    padding: 40px 0;
 }

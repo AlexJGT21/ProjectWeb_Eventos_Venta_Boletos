@@ -5,9 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Konticket - Confirmación de Compra</title>
     <!-- CSS del Header y Sidebar -->
+    <!-- Fuentes y colores de marca compartidos (se carga antes que el CSS de la página) -->
+    <link rel="stylesheet" th:href="@{/css/base.css}" href="/css/base.css">
     <link rel="stylesheet" th:href="@{/css/header.css}" href="/css/header.css">
-    <!-- CSS propio de esta vista -->
+    <!-- CSS propio de esta vista (incluye la hoja de impresión para guardar los boletos en PDF) -->
     <link rel="stylesheet" th:href="@{/css/confirmacion-pago.css}" href="/css/confirmacion-pago.css">
+    <!-- Script de esta vista: botón de descargar/imprimir boletos -->
+    <script th:src="@{/js/confirmacion-pago.js}" src="/js/confirmacion-pago.js" defer></script>
+    <!-- comun.js: buscador con sugerencias, menú lateral (Esc) y confirmaciones -->
+    <script th:src="@{/js/comun.js}" src="/js/comun.js" defer></script>
 </head>
 <body>
 
@@ -57,8 +63,9 @@
                         <span class="pago-aprobado-pill">✓ PAGO APROBADO</span>
                         <h1 class="success-title">¡Tu compra ha sido confirmada con éxito!</h1>
                         <p class="success-subtext">
-                            Hemos enviado el comprobante digital y los boletos interactivos a:
-                            <strong th:text="${titularEmail}">correo@ejemplo.com</strong>
+                            Tus boletos quedaron registrados a nombre de
+                            <strong th:text="${titularEmail}">correo@ejemplo.com</strong>.
+                            Guarda tu código de pedido para volver a consultarlos en Mis Boletos.
                         </p>
                     </div>
                 </div>
@@ -66,7 +73,7 @@
             <div class="success-banner-right">
                 <div class="order-code-box">
                     <span class="order-label">CÓDIGO DE PEDIDO</span>
-                    <span class="order-number" th:text="${codigoPedido}">#KT-2026-89421</span>
+                    <span class="order-number" th:text="${codigoPedido}">KT-2026-XXXXXX</span>
                     <span class="order-timestamp" th:text="${fechaCompra}">26 Sep 2026 • 19:42 hrs</span>
                 </div>
             </div>
@@ -82,46 +89,48 @@
                             <span class="header-icon">🎟️</span>
                             <h2>Detalle de la Reserva</h2>
                         </div>
-                        <span class="badge-tickets-count" th:text="${cantidadBoletos} + ' Boletos Digitales'">2 Boletos Digitales</span>
+                        <span class="badge-tickets-count"
+                              th:text="${cantidadBoletos} + (${cantidadBoletos == 1} ? ' Boleto Digital' : ' Boletos Digitales')">2 Boletos Digitales</span>
                     </div>
 
-                    <!-- Resumen del Evento -->
-                    <div class="reservation-event-card">
+                    <!-- Resumen del Evento (imagen y datos guardados del evento) -->
+                    <div class="reservation-event-card" th:if="${evento != null}">
                         <div class="event-thumb">
-                            <img th:src="${evento != null and evento.imagenUrl != null} ? ${evento.imagenUrl} : @{/img/default-event.jpg}" src="/img/default-event.jpg" alt="Imagen del evento">
-                            <span class="live-tag">EN VIVO</span>
+                            <img th:src="${evento.imagenEvento != null} ? @{/eventos/{id}/imagen(id=${evento.id})} : @{/img/default-event.jpg}"
+                                 src="/img/default-event.jpg" th:alt="${evento.nombre}">
+                            <span class="live-tag" th:text="${#strings.toUpperCase(evento.categoria)}">CATEGORÍA</span>
                         </div>
                         <div class="event-info">
-                            <span class="tour-subhead">TOUR MÉXICO 2026</span>
-                            <h3 class="event-name" th:text="${evento != null ? evento.nombre : 'Nombre del Evento'}">INDIE / POST-PUNK: Midnight Echoes Tour</h3>
-                            <p class="lineup-text" th:text="${evento != null ? evento.descripcion : 'Headliners & Invitados Especiales'}">Descripción</p>
-                            <p class="event-date-time" th:text="${evento != null} ? '📅 ' + ${evento.fechaCompleta} + ' • ' + ${evento.hora} + ' hrs' : 'Fecha'">📅 Fecha</p>
+                            <span class="tour-subhead" th:text="'PRESENTA: ' + ${#strings.toUpperCase(organizadorNombre)}">PRESENTA: ORGANIZADOR</span>
+                            <h3 class="event-name" th:text="${evento.nombre}">Nombre del evento</h3>
+                            <p class="lineup-text" th:text="${evento.descripcion}">Descripción</p>
+                            <p class="event-date-time" th:text="'📅 ' + ${evento.fechaCompleta} + ' • ' + ${evento.hora} + ' hrs'">📅 Fecha</p>
                         </div>
                     </div>
 
                     <div class="details-spec-grid">
                         <div class="spec-item">
                             <span class="spec-label">🏰 Recinto & Lugar</span>
-                            <strong class="spec-value" th:text="${evento != null ? evento.lugar : 'Lugar'}">Estadio GNP / Foro Sol</strong>
-                            <span class="spec-sub">México</span>
+                            <strong class="spec-value" th:text="${evento != null ? evento.lugar : '—'}">Lugar</strong>
+                            <span class="spec-sub" th:if="${evento != null}" th:text="${evento.fechaCorta} + ' • ' + ${evento.hora} + ' hrs'">28 MAY 2026 • 20:00 hrs</span>
                         </div>
 
                         <div class="spec-item">
-                            <span class="spec-label">🚪 Acceso y Puertas</span>
-                            <strong class="spec-value" th:text="${evento != null ? evento.lugar : 'Acceso Principal'}">Acceso Puerta 6 y 7</strong>
-                            <span class="spec-sub">Apertura de puertas: 18:00 hrs</span>
+                            <span class="spec-label">💳 Pago</span>
+                            <strong class="spec-value" th:text="'$' + ${#numbers.formatDecimal(totalPagado, 1, 'COMMA', 2, 'POINT')} + ' MXN'">$0.00 MXN</strong>
+                            <span class="spec-sub" th:text="${metodoPago}">Tarjeta de Crédito / Débito</span>
                         </div>
 
                         <div class="spec-item full-width highlight-spec">
                             <span class="spec-label">🪑 Ubicación Asignada</span>
                             <strong class="spec-value highlight-pink" th:text="${fila == '—'} ? ${asientos} : ('Fila ' + ${fila} + ' • ' + ${asientos})">Fila B • Asientos</strong>
-                            <span class="spec-sub" th:text="'Zona: ' + ${seccion}">Zona: Sección VIP</span>
+                            <span class="spec-sub" th:text="'Zona: ' + ${seccion}">Zona</span>
                         </div>
 
                         <div class="spec-item full-width">
                             <span class="spec-label">👤 Titular de la Compra</span>
                             <strong class="spec-value" th:text="${titularNombre}">Nombre Completo</strong>
-                            <span class="spec-sub">Identificación oficial vigente (INE/Pasaporte) requerida para ingreso preferencial</span>
+                            <span class="spec-sub">Cada boleto tiene su propio código QR: compártelo con quien te acompañe para que entre con el suyo.</span>
                         </div>
                     </div>
                 </div>
@@ -130,14 +139,19 @@
                     <div class="card-title-header simple-header">
                         <div class="title-with-icon">
                             <span class="header-icon">📥</span>
-                            <h2>Opciones de Descarga y Formatos Digitales</h2>
+                            <h2>Descarga tus boletos</h2>
                         </div>
                     </div>
                     <div class="download-action-box">
-                        <button class="btn-download-pdf" type="button">
+                        <!-- confirmacion-pago.js abre la ventana de impresión (window.print) -->
+                        <button class="btn-download-pdf" type="button" id="btn-descargar-boletos">
                             <span class="pdf-icon">📄</span>
-                            Descargar Boletos en Código QR (PDF)
+                            Descargar boletos en PDF
                         </button>
+                        <p class="download-hint">
+                            Se abrirá la ventana de impresión: en «Destino» elige <strong>Guardar como PDF</strong>.
+                            Cada boleto sale en su propia hoja.
+                        </p>
                     </div>
                 </div>
 
@@ -145,82 +159,78 @@
 
             <div class="right-column">
 
-                <!-- Boleto Digital Interactivo -->
-                <article class="digital-ticket-card">
+                <!-- Un boleto digital por cada boleto comprado, cada uno con su QR -->
+                <div class="tickets-stack">
+                    <article class="digital-ticket-card" th:each="boleto : ${boletosDigitales}">
 
-                    <div class="ticket-header">
-                        <div class="brand-logo">
-                            <span class="brand-k">K</span>
-                            <span class="brand-text">Konticket</span>
-                        </div>
-                        <div class="ticket-badges">
-                            <span class="badge-fastpass">VIP FAST PASS</span>
-                            <span class="badge-live-pill">LIVE</span>
-                        </div>
-                    </div>
-
-                    <div class="ticket-event-body">
-                        <span class="ticket-subtitle">CONCIERTO EXCLUSIVO</span>
-                        <h2 class="ticket-artist-title" th:text="${evento != null ? evento.nombre : 'Midnight Echoes Tour'}">Midnight Echoes Tour</h2>
-
-                        <div class="ticket-meta-pills">
-                            <div class="meta-pill">
-                                <span class="meta-label">FECHA</span>
-                                <strong class="meta-val" th:text="${evento != null ? evento.fechaCorta : '2026'}">28 MAY 2026</strong>
+                        <div class="ticket-header">
+                            <div class="brand-logo">
+                                <span class="brand-k">K</span>
+                                <span class="brand-text">Konticket</span>
                             </div>
-                            <div class="meta-pill">
-                                <span class="meta-label">HORA ACCESO</span>
-                                <strong class="meta-val" th:text="${evento != null ? evento.hora + ' HRS' : '20:00 HRS'}">20:00 HRS</strong>
-                            </div>
-                            <div class="meta-pill">
-                                <span class="meta-label">VENUE</span>
-                                <strong class="meta-val" th:text="${evento != null ? evento.lugar : 'Lugar'}">Desert Bar</strong>
+                            <div class="ticket-badges">
+                                <span class="badge-fastpass" th:text="'BOLETO ' + ${boleto.numero} + ' DE ' + ${boleto.total}">BOLETO 1 DE 2</span>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="ticket-qr-container">
-                        <div class="qr-header">
-                            <span class="qr-title">CÓDIGO DE ACCESO</span>
-                            <span class="qr-code-id" th:text="${codigoAcceso}">KT-VIP-7789-Q4</span>
+                        <div class="ticket-event-body">
+                            <span class="ticket-subtitle" th:text="${evento != null ? #strings.toUpperCase(evento.categoria) : ''}">CATEGORÍA</span>
+                            <h2 class="ticket-artist-title" th:text="${evento != null ? evento.nombre : ''}">Evento</h2>
+
+                            <div class="ticket-meta-pills">
+                                <div class="meta-pill">
+                                    <span class="meta-label">FECHA</span>
+                                    <strong class="meta-val" th:text="${evento != null ? evento.fechaCorta : ''}">28 MAY 2026</strong>
+                                </div>
+                                <div class="meta-pill">
+                                    <span class="meta-label">HORA</span>
+                                    <strong class="meta-val" th:text="${evento != null ? evento.hora + ' HRS' : ''}">20:00 HRS</strong>
+                                </div>
+                                <div class="meta-pill">
+                                    <span class="meta-label">VENUE</span>
+                                    <strong class="meta-val" th:text="${evento != null ? evento.lugar : ''}">Lugar</strong>
+                                </div>
+                            </div>
                         </div>
 
-                        <div class="qr-code-wrapper">
-                            <!-- Generación dinámica de QR con la API pública de QR -->
-                            <img th:src="@{'https://api.qrserver.com/v1/create-qr-code/?size=150x150&data=' + ${codigoAcceso}}" alt="Código QR" style="width: 130px; height: 130px; border-radius: 8px;">
+                        <div class="ticket-qr-container">
+                            <div class="qr-header">
+                                <span class="qr-title">CÓDIGO DE ACCESO</span>
+                                <span class="qr-code-id" th:text="${boleto.codigo}">KT-2026-XXXXXX-D8</span>
+                            </div>
+
+                            <!-- QR generado en el servidor con QrSvg -->
+                            <div class="qr-code-wrapper" th:utext="${boleto.qrSvg}"></div>
+
+                            <div class="qr-footer-status">
+                                <span>Válido para una sola entrada</span>
+                                <span class="sync-timer" th:text="'$' + ${#numbers.formatDecimal(boleto.precio, 1, 'COMMA', 2, 'POINT')}">$0.00</span>
+                            </div>
                         </div>
 
-                        <div class="qr-footer-status">
-                            <span class="sync-indicator"><span class="spin-icon">🔄</span> Token rotativo activo</span>
+                        <div class="ticket-footer-details">
+                            <div class="ticket-col">
+                                <span class="tf-label">ASIENTO</span>
+                                <strong class="tf-val" th:text="${boleto.asiento}">D8</strong>
+                            </div>
+                            <div class="ticket-col">
+                                <span class="tf-label">ZONA / LUGAR</span>
+                                <strong class="tf-val" th:text="${boleto.zona}">General A</strong>
+                            </div>
+                            <div class="ticket-col">
+                                <span class="tf-label">TITULAR</span>
+                                <strong class="tf-val" th:text="${titularNombre}">Titular</strong>
+                            </div>
                         </div>
-                    </div>
 
-                    <div class="ticket-footer-details">
-                        <div class="ticket-col">
-                            <span class="tf-label">ACCESO</span>
-                            <strong class="tf-val">Puerta B</strong>
-                            <span class="tf-sub">Fast Pass</span>
-                        </div>
-                        <div class="ticket-col">
-                            <span class="tf-label">ZONA / LUGAR</span>
-                            <strong class="tf-val" th:text="${seccion}">General A</strong>
-                        </div>
-                        <div class="ticket-col">
-                            <span class="tf-label">TITULAR</span>
-                            <strong class="tf-val" th:text="${titularNombre}">Titular</strong>
-                        </div>
-                    </div>
-
-                    <div class="wallet-actions-row">
-                        <button class="btn-wallet" type="button">
-                            <span class="wallet-icon">💳</span>
-                            Añadir a Apple / Google Wallet
-                        </button>
-                    </div>
-
-                </article>
+                    </article>
+                </div>
 
                 <div class="confirmation-actions-list">
+                    <a th:href="@{/mis-boletos}" class="btn-secondary-nav">
+                        <span>🎟️ Ir a Mis Boletos</span>
+                        <span class="arrow">›</span>
+                    </a>
                     <a th:href="@{/eventos}" class="btn-secondary-nav">
                         <span>🔍 Explorar más conciertos y eventos</span>
                         <span class="arrow">›</span>
@@ -235,11 +245,11 @@
     <footer class="sales-footer">
         <div><strong>Konticket</strong> • © 2026 Konticket Live Entertainment Technologies. Todos los derechos reservados.</div>
         <div class="sales-footer-links">
-            <a href="#">Términos de Servicio</a>
-            <a href="#">Privacidad</a>
-            <a href="#">Soporte y Ayuda</a>
+            <a th:href="@{/ayuda#terminos}" href="/ayuda#terminos">Términos de Servicio</a>
+            <a th:href="@{/ayuda#privacidad}" href="/ayuda#privacidad">Privacidad</a>
+            <a th:href="@{/ayuda}" href="/ayuda">Soporte y Ayuda</a>
         </div>
     </footer>
 
-    </body>
-    </html>
+</body>
+</html>

@@ -1,47 +1,4 @@
-/* FUENTES Y VARIABLES OFICIALES KONTICKET */
-@font-face {
-    font-family: 'MuseoModerno';
-    src: url('../fonts/MuseoModerno-VariableFont_wght.ttf') format('truetype');
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Myriad Pro Bold';
-    src: url('../fonts/MYRIADPRO-BOLD.otf') format('opentype'),
-    url('../fonts/MYRIADPRO-BOLD.ttf') format('truetype');
-    font-weight: 700;
-    font-style: normal;
-    font-display: swap;
-}
-
-@font-face {
-    font-family: 'Montserrat';
-    src: url('../fonts/Montserrat-VariableFont_wght.ttf') format('truetype');
-    font-weight: 100 900;
-    font-style: normal;
-    font-display: swap;
-}
-
-:root {
-    --color-primary: #0A1547;        /* Azul Oscuro Primario */
-    --color-accent: #E6005C;         /* Rosa Neón de Acento */
-    --color-secondary-pink: #FFC0FE; /* Rosa Pastel Secundario */
-    --color-white: #FFFFFF;          /* Blanco */
-    --color-dark: #000000;           /* Negro */
-
-    --color-bg-light: #F3F3F8;
-    --color-text-main: #1A1A1A;
-    --color-text-dark: #111827;
-    --color-text-muted: #8E8E93;
-    --color-text-subtle: #6B7280;
-    --color-border: #E5E7EB;
-
-    --font-display: 'MuseoModerno', sans-serif;
-    --font-heading: 'Myriad Pro Bold', sans-serif;
-    --font-body: 'Montserrat', sans-serif;
-}
+/* Fuentes y variables de marca: base.css (se carga antes que este archivo) */
 
 * {
     box-sizing: border-box;
@@ -401,6 +358,36 @@ body {
 
 .btn-download-pdf:hover {
     background-color: #C7004C;
+}
+
+.download-hint {
+    margin: 10px 0 0;
+    font-size: 0.75rem;
+    color: var(--color-text-subtle);
+    text-align: center;
+    line-height: 1.4;
+}
+
+/* Varios boletos (uno por persona) apilados en la columna derecha */
+.tickets-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+/* El QR lo genera el servidor como <svg>: que ocupe toda la caja */
+.qr-code-wrapper svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+/* La etiqueta de categoría sobre la imagen no debe salirse si el texto es largo */
+.live-tag {
+    max-width: calc(100% - 12px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .digital-ticket-card {
@@ -836,5 +823,54 @@ body {
         flex-direction: column;
         gap: 8px;
         align-items: center;
+    }
+}
+
+/* ---IMPRESIÓN / GUARDAR COMO PDF (botón "Descargar boletos en PDF")--- */
+/* Solo se imprimen los boletos, uno por hoja, con sus colores */
+@media print {
+    @page {
+        margin: 12mm;
+    }
+
+    body {
+        background: #FFFFFF !important;
+    }
+
+    .main-header,
+    .perfil-sidebar,
+    .sidebar-overlay,
+    .menu-toggle-checkbox,
+    .checkout-stepper-bar,
+    .confirmation-success-banner,
+    .left-column,
+    .confirmation-actions-list,
+    .sales-footer {
+        display: none !important;
+    }
+
+    .checkout-container {
+        max-width: none;
+        padding: 0;
+    }
+
+    .confirmation-grid {
+        display: block;
+    }
+
+    .digital-ticket-card {
+        max-width: 420px;
+        margin: 0 auto;
+        box-shadow: none;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    /* Cada boleto en su propia hoja */
+    .digital-ticket-card + .digital-ticket-card {
+        break-before: page;
+        page-break-before: always;
     }
 }
