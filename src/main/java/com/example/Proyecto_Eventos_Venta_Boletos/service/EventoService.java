@@ -50,14 +50,19 @@ public class EventoService {
 
         return obtenerEventosPublicos().stream()
                 // 1. Filtro por Categoría / Género
-                .filter(e -> categoria == null || categoria.equalsIgnoreCase("Todos") || e.getCategoria().equalsIgnoreCase(categoria))
+                .filter(e ->
+                        categoria == null || categoria.equalsIgnoreCase("Todos") || (e.getCategoria() != null && e.getCategoria().equalsIgnoreCase(categoria)))
                 // 2. Filtro por Precio Máximo (compara si el precio mínimo del evento está dentro del rango)
                 .filter(e -> precioLimite >= PRECIO_SIN_LIMITE || e.getPrecioMinimo() <= precioLimite)
                 // 3. Filtro por Disponibilidad
                 .filter(e -> {
-                    if ("disponibles".equalsIgnoreCase(disponibilidad)) return e.isDisponible();
-                    if ("agotados".equalsIgnoreCase(disponibilidad)) return !e.isDisponible();
-                    return true; // "Todos"
+                    if ("disponibles".equalsIgnoreCase(disponibilidad)) {
+                        return e.isDisponible();
+                    }
+                    if ("agotados".equalsIgnoreCase(disponibilidad)) {
+                        return e.isConBoletos() && !e.isDisponible();
+                    }
+                    return true;
                 })
                 // 4. Filtro por Tiempo
                 .filter(e -> cumpleFiltroTiempo(e.getFechaHoraEvento(), tiempo))
@@ -76,6 +81,43 @@ public class EventoService {
         List<Evento> eventos = obtenerEventosPublicos();
         List<Evento> conBoletos = eventos.stream().filter(Evento::isDisponible).limit(3).toList();
         return conBoletos.isEmpty() ? eventos.stream().limit(3).toList() : conBoletos;
+    }
+
+    /**
+     * Obtiene los próximos eventos que tienen boletos disponibles.
+     * Se utiliza en la sección Mis Boletos.
+     */
+    @Transactional(readOnly = true)
+    public List<Evento> obtenerRecomendados() {
+
+        return obtenerEventosPublicos()
+                .stream()
+                .filter(Evento::isDisponible)
+                .limit(3)
+                .toList();
+    }
+
+    /**
+     * Busca eventos para las sugerencias del buscador.
+     */
+    @Transactional(readOnly = true)
+    public List<Evento> buscarSugerencias(String q, int limite) {
+
+        String busqueda = normalizar(q);
+
+        if (busqueda.length() < 2 || limite <= 0) {
+            return List.of();
+        }
+
+        return obtenerEventosPublicos()
+                .stream()
+                .filter(e ->
+                        contiene(e.getNombre(), busqueda)
+                                || contiene(e.getLugar(), busqueda)
+                                || contiene(e.getCategoria(), busqueda)
+                )
+                .limit(limite)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -107,10 +149,12 @@ public class EventoService {
             return dia.isEqual(hoy);
         }
         if ("FinDeSemana".equalsIgnoreCase(tiempo)) {
-            LocalDate domingo = hoy.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
-            DayOfWeek diaSemana = dia.getDayOfWeek();
-            boolean esFinDeSemana = diaSemana == DayOfWeek.FRIDAY || diaSemana == DayOfWeek.SATURDAY || diaSemana == DayOfWeek.SUNDAY;
-            return esFinDeSemana && !dia.isAfter(domingo);
+            LocalDate domingo = hoy.with(
+                    TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY)
+            );
+            LocalDate viernes = domingo.minusDays(2);
+            return !dia.isBefore(viernes)
+                    && !dia.isAfter(domingo);
         }
         if ("ProximoMes".equalsIgnoreCase(tiempo)) {
             return fecha.isBefore(LocalDateTime.now().plusMonths(1));

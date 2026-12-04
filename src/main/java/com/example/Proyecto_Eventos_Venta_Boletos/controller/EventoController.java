@@ -5,9 +5,9 @@ import com.example.Proyecto_Eventos_Venta_Boletos.dto.CompraResumenDTO;
 import com.example.Proyecto_Eventos_Venta_Boletos.dto.ResumenCompraDTO;
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Compra;
 import com.example.Proyecto_Eventos_Venta_Boletos.model.Evento;
-import com.example.Proyecto_Eventos_Venta_Boletos.repository.EventoRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.service.AsistenteService;
 import com.example.Proyecto_Eventos_Venta_Boletos.service.CompraService;
+import com.example.Proyecto_Eventos_Venta_Boletos.service.EventoService;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.CacheControl;
 import org.springframework.http.MediaType;
@@ -25,19 +25,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.security.Principal;
 import java.text.Normalizer;
 import java.time.Duration;
-import java.time.DayOfWeek;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
-import java.time.temporal.TemporalAdjusters;
-import java.util.Arrays;
-import java.util.Comparator;
-import java.util.HashSet;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Locale;
-import java.util.Map;
-import java.util.Set;
-import java.util.stream.Collectors;
+import java.util.*;
 
 @Controller
 public class EventoController {
@@ -51,14 +39,19 @@ public class EventoController {
     private static final String MENSAJE_TIEMPO_AGOTADO =
             "Se agotó el tiempo para completar tu compra. Elige tus boletos de nuevo.";
 
-    private final EventoRepository eventoRepository;
+    /**
+     * Pasamos de EventoRepository a EventoService
+     * Desacoplando el repositorio con service.
+     */
+    private final EventoService eventoService;
     private final CompraService compraService;
     private final AsistenteService asistenteService;
 
-    public EventoController(EventoRepository eventoRepository, CompraService compraService,
-                            AsistenteService asistenteService) {
-        this.eventoRepository = eventoRepository;
+    public EventoController(CompraService compraService,
+                            AsistenteService asistenteService,
+                            EventoService eventoService) {
         this.compraService = compraService;
+        this.eventoService = eventoService;
         this.asistenteService = asistenteService;
     }
 
@@ -126,9 +119,8 @@ public class EventoController {
         model.addAttribute("pasados", pasados);
         model.addAttribute("destacado", destacado);
         // Recomendaciones: próximos eventos con boletos a la venta
-        model.addAttribute("recomendados", eventoRepository
-                .findByFechaHoraEventoAfterAndEstadoEventoNotInOrderByFechaHoraEventoAsc(LocalDateTime.now(), ESTADOS_OCULTOS)
-                .stream().filter(Evento::isDisponible).limit(3).toList());
+        // Recomendaciones: próximos eventos con boletos a la venta
+        model.addAttribute("recomendados", eventoService.obtenerRecomendados());
         return "misBoletos";
     }
 
@@ -188,65 +180,25 @@ public class EventoController {
             HttpSession session) {
 
         // Eventos reales guardados por los organizadores (futuros y no cancelados/pausados)
-        List<Evento> todosLosEventos = eventoRepository
-                .findByFechaHoraEventoAfterAndEstadoEventoNotInOrderByFechaHoraEventoAsc(LocalDateTime.now(), ESTADOS_OCULTOS);
+        List<Evento> eventosFiltrados = eventoService.buscarCatalogo(categoria, tiempo, precioMax, disponibilidad, q);
+
+        //Conservamos la logica original del titulo de la pagina.
         String busqueda = normalizar(q);
 
-        // Filtrado dinámico mediante Java Streams según los parámetros recibidos por GET
-        List<Evento> eventosFiltrados = todosLosEventos.stream()
-                // 1. Filtro por Categoría / Género
-                .filter(e -> categoria.equalsIgnoreCase("Todos") || e.getCategoria().equalsIgnoreCase(categoria))
-                // 2. Filtro por Precio Máximo (compara si el precio mínimo del evento está dentro del rango)
-                // (el máximo del control deslizante, 1500, significa "sin límite")
-                .filter(e -> precioMax >= 1500 || e.getPrecioMinimo() <= precioMax)
-                // 3. Filtro por Disponibilidad
-                .filter(e -> {
-                    if ("disponibles".equalsIgnoreCase(disponibilidad)) return e.isDisponible();
-                    // Agotado = tenía boletos y ya no quedan (los eventos sin boletos todavía no cuentan)
-                    if ("agotados".equalsIgnoreCase(disponibilidad)) return e.isConBoletos() && !e.isDisponible();
-                    return true; // "Todos"
-                })
-                // 4. Filtro por Tiempo
-                .filter(e -> {
-                    if ("Hoy".equalsIgnoreCase(tiempo)) {
-                        return e.getFechaHoraEvento().toLocalDate().isEqual(LocalDateTime.now().toLocalDate());
-                    } else if ("FinDeSemana".equalsIgnoreCase(tiempo)) {
-                        // De viernes a domingo de esta semana (si hoy es sábado o domingo, el fin de semana en curso)
-                        LocalDate domingo = LocalDate.now().with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY));
-                        LocalDate viernes = domingo.minusDays(2);
-                        LocalDate fecha = e.getFechaHoraEvento().toLocalDate();
-                        return !fecha.isBefore(viernes) && !fecha.isAfter(domingo);
-                    } else if ("ProximoMes".equalsIgnoreCase(tiempo)) {
-                        return e.getFechaHoraEvento().isBefore(LocalDateTime.now().plusMonths(1));
-                    }
-                    return true; // "Todos"
-                })
-                // 5. Búsqueda del header (nombre, descripción, categoría o lugar)
-                .filter(e -> busqueda.isEmpty()
-                        || contiene(e.getNombre(), busqueda)
-                        || contiene(e.getDescripcion(), busqueda)
-                        || contiene(e.getCategoria(), busqueda)
-                        || contiene(e.getLugar(), busqueda))
-                .collect(Collectors.toList());
+        model.addAttribute("tituloPagina", busqueda.isEmpty() ? "Catálogo de Evento Locales" : "Resultados para \"" + q.trim() + "\"");
 
-        // Atributos pasados a la plantilla HTML
-        model.addAttribute("tituloPagina", busqueda.isEmpty()
-                ? "Catálogo de Eventos Locales"
-                : "Resultados para \"" + q.trim() + "\"");
         model.addAttribute("eventos", eventosFiltrados);
-        // Carrusel: los 3 próximos eventos con boletos a la venta (o los 3 próximos si ninguno tiene)
-        List<Evento> conBoletos = todosLosEventos.stream().filter(Evento::isDisponible).limit(3).toList();
-        model.addAttribute("destacados", conBoletos.isEmpty()
-                ? todosLosEventos.stream().limit(3).toList()
-                : conBoletos);
 
-        // Mantenimiento del estado de los filtros seleccionados en el HTML
+        //Carrusel: los 3 proximos eventos con boletos disponibles
+        model.addAttribute("destacados", eventoService.obtenerDestacados());
+
+        // Conservamos el estado de los filtros seleccionados.
         model.addAttribute("categoriaSeleccionada", categoria);
         model.addAttribute("tiempoSeleccionado", tiempo);
         model.addAttribute("precioMaxSeleccionado", precioMax);
         model.addAttribute("disponibilidadSeleccionada", disponibilidad);
 
-        // Guardamos información opcional en la sesión
+        // Información opcional de la sesión.
         session.setAttribute("moduloActual", "Venta de Boletos Locales");
 
         return "index";
@@ -274,20 +226,19 @@ public class EventoController {
         if (busqueda.length() < 2) {
             return List.of();
         }
-        return eventoRepository
-                .findByFechaHoraEventoAfterAndEstadoEventoNotInOrderByFechaHoraEventoAsc(LocalDateTime.now(), ESTADOS_OCULTOS)
+
+        return eventoService.buscarSugerencias(q, 6)
                 .stream()
-                .filter(e -> contiene(e.getNombre(), busqueda) || contiene(e.getLugar(), busqueda)
-                        || contiene(e.getCategoria(), busqueda))
-                .limit(6)
                 .map(e -> {
-                    Map<String, Object> sugerencia = new LinkedHashMap<>();
-                    sugerencia.put("id", e.getId());
-                    sugerencia.put("nombre", e.getNombre());
-                    sugerencia.put("lugar", e.getLugar());
-                    sugerencia.put("fecha", e.getFechaCorta());
-                    sugerencia.put("disponible", e.isDisponible());
-                    return sugerencia;
+                    Map<String, Object> sugerencias = new LinkedHashMap<>();
+
+                    sugerencias.put("id", e.getId());
+                    sugerencias.put("nombre", e.getNombre());
+                    sugerencias.put("lugar",  e.getLugar());
+                    sugerencias.put("fecha",  e.getFecha());
+                    sugerencias.put("disponible", e.isDisponible());
+
+                    return sugerencias;
                 })
                 .toList();
     }
@@ -300,17 +251,16 @@ public class EventoController {
 
     // Busca un evento real por su id (llega como texto desde los formularios)
     private Evento buscarEvento(String eventoId) {
-        try {
-            return eventoId == null ? null : eventoRepository.findById(Long.parseLong(eventoId.trim())).orElse(null);
-        } catch (NumberFormatException e) {
-            return null;
-        }
+        return eventoService
+                .buscarPorId(eventoId)
+                .orElse(null);
     }
 
     // Banner del evento guardado en la base de datos
     @GetMapping("/eventos/{id}/imagen")
     public ResponseEntity<byte[]> imagenEvento(@PathVariable Long id) {
-        Evento evento = eventoRepository.findById(id).orElse(null);
+        Evento evento = eventoService.buscarPorId(id).orElse(null);
+
         if (evento == null || evento.getImagenEvento() == null || evento.getImagenEvento().length == 0) {
             return ResponseEntity.notFound().build();
         }
@@ -320,7 +270,8 @@ public class EventoController {
     // Croquis del recinto subido por el organizador (opcional)
     @GetMapping("/eventos/{id}/croquis")
     public ResponseEntity<byte[]> croquisEvento(@PathVariable Long id) {
-        Evento evento = eventoRepository.findById(id).orElse(null);
+        Evento evento = eventoService.buscarPorId(id).orElse(null);
+
         if (evento == null || evento.getCroquis() == null || evento.getCroquis().length == 0) {
             return ResponseEntity.notFound().build();
         }
