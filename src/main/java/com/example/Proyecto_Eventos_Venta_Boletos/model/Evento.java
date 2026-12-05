@@ -48,6 +48,7 @@ public class Evento {
     @Column(name = "fechaHoraEvento", nullable = false)
     private LocalDateTime fechaHoraEvento;
 
+    //ALMACENAMIENTO EN MYSQL
     @Lob
     @Column(name = "imagenEvento", columnDefinition = "LONGBLOB")
     private byte[] imagenEvento;
@@ -56,6 +57,19 @@ public class Evento {
     @Lob
     @Column(name = "croquis", columnDefinition = "LONGBLOB")
     private byte[] croquis;
+
+    //En cloudinary
+    @Column(name = "imagen_url", length = 1000)
+    private String imagenUrl;
+
+    @Column(name = "imagen_public_id", length = 255)
+    private String imagenPublicId;
+
+    @Column(name = "croquis_url", length = 1000)
+    private String croquisUrl;
+
+    @Column(name = "croquis_public_id", length = 255)
+    protected String croquisPublicId;
 
     @Column(name = "capacidad", nullable = false)
     private Integer capacidad;

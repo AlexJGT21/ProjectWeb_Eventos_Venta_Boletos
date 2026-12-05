@@ -9,7 +9,9 @@ import com.example.Proyecto_Eventos_Venta_Boletos.service.AsistenteService;
 import com.example.Proyecto_Eventos_Venta_Boletos.service.CompraService;
 import com.example.Proyecto_Eventos_Venta_Boletos.service.EventoService;
 import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.CacheControl;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
@@ -22,6 +24,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.net.URI;
 import java.security.Principal;
 import java.text.Normalizer;
 import java.time.Duration;
@@ -47,6 +50,7 @@ public class EventoController {
     private final CompraService compraService;
     private final AsistenteService asistenteService;
 
+    @Autowired
     public EventoController(CompraService compraService,
                             AsistenteService asistenteService,
                             EventoService eventoService) {
@@ -261,10 +265,25 @@ public class EventoController {
     public ResponseEntity<byte[]> imagenEvento(@PathVariable Long id) {
         Evento evento = eventoService.buscarPorId(id).orElse(null);
 
-        if (evento == null || evento.getImagenEvento() == null || evento.getImagenEvento().length == 0) {
+        //Comprobamos que exista el evento
+        if(evento == null) {
             return ResponseEntity.notFound().build();
         }
+
+        //Si tiene una URL de Cloudinary
+        //redirigimos a ella.
+        if(evento.getImagenUrl() != null && !evento.getImagenUrl().isBlank()) {
+            return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(evento.getImagenUrl())).build();
+        }
+
+        byte[] imagen = evento.getImagenEvento();
+
+        if(imagen == null || imagen.length == 0) {
+            return ResponseEntity.notFound().build();
+        }
+
         return respuestaImagen(evento.getImagenEvento());
+
     }
 
     // Croquis del recinto subido por el organizador (opcional)
@@ -272,10 +291,26 @@ public class EventoController {
     public ResponseEntity<byte[]> croquisEvento(@PathVariable Long id) {
         Evento evento = eventoService.buscarPorId(id).orElse(null);
 
-        if (evento == null || evento.getCroquis() == null || evento.getCroquis().length == 0) {
+        //Comprobamos que exista el evento.
+        if(evento == null) {
             return ResponseEntity.notFound().build();
         }
+
+        //Si existe una URL de cloudinary
+        //utilizamos la imagen.
+        if (evento.getCroquisUrl() != null && !evento.getCroquisUrl().isBlank()) {
+            return ResponseEntity.status(HttpStatus.FOUND).location(URI.create(evento.getCroquisUrl())).build();
+        }
+
+        //Compatibilidad con los croquis antiguos guardados (MySQL).
+        byte[] croquis = evento.getCroquis();
+
+        if(croquis == null || croquis.length == 0) {
+            return ResponseEntity.notFound().build();
+        }
+
         return respuestaImagen(evento.getCroquis());
+
     }
 
     // Detecta el formato por los primeros bytes del archivo

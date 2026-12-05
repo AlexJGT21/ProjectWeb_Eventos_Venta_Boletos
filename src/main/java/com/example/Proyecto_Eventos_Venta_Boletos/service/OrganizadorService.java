@@ -21,7 +21,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.multipart.MultipartFile;
+
 
 import java.io.IOException;
 import java.time.LocalDate;
@@ -44,12 +47,17 @@ public class OrganizadorService {
     private final AsistenteRepository asistenteRepository;
     private final AdministradorRepository administradorRepository;
     private final PasswordEncoder passwordEncoder;
+    private final ImagenService imagenService;
 
     @Autowired
-    public OrganizadorService(OrganizadorRepository organizadorRepository, EventoRepository eventoRepository,
-                              CompraRepository compraRepository, BoletoRepository boletoRepository,
-                              AsistenteRepository asistenteRepository, AdministradorRepository administradorRepository,
-                              PasswordEncoder passwordEncoder) {
+    public OrganizadorService(OrganizadorRepository organizadorRepository,
+                              EventoRepository eventoRepository,
+                              CompraRepository compraRepository,
+                              BoletoRepository boletoRepository,
+                              AsistenteRepository asistenteRepository,
+                              AdministradorRepository administradorRepository,
+                              PasswordEncoder passwordEncoder,
+                              ImagenService imagenService) {
         this.organizadorRepository = organizadorRepository;
         this.eventoRepository = eventoRepository;
         this.compraRepository = compraRepository;
@@ -57,6 +65,7 @@ public class OrganizadorService {
         this.asistenteRepository = asistenteRepository;
         this.administradorRepository = administradorRepository;
         this.passwordEncoder = passwordEncoder;
+        this.imagenService = imagenService;
     }
 
     // --- CRUD del Organizador ---
@@ -205,20 +214,21 @@ public class OrganizadorService {
         }
         evento.setModalidadAsientos(modalidad);
 
+        byte[] imagenBytes = null;
+        byte[] croquisBytes = null;
+
         try {
             if (imagenFile != null && !imagenFile.isEmpty()) {
-                byte[] imagen = imagenFile.getBytes();
-                if (!esImagenValida(imagen)) {
+                imagenBytes = imagenFile.getBytes();
+                if (!esImagenValida(imagenBytes)) {
                     throw new IllegalStateException("La imagen del evento debe ser un archivo JPG, PNG, GIF o WEBP.");
                 }
-                evento.setImagenEvento(imagen);
             }
             if (croquisFile != null && !croquisFile.isEmpty()) {
-                byte[] croquis = croquisFile.getBytes();
-                if (!esImagenValida(croquis)) {
+                croquisBytes = croquisFile.getBytes();
+                if (!esImagenValida(croquisBytes)) {
                     throw new IllegalStateException("El croquis debe ser un archivo JPG, PNG, GIF o WEBP.");
                 }
-                evento.setCroquis(croquis);
             }
         } catch (IOException e) {
             throw new RuntimeException("Error al procesar las imágenes del evento", e);
@@ -234,6 +244,49 @@ public class OrganizadorService {
         if (evento.getCapacidad() == null || evento.getCapacidad() <= 0) {
             evento.setCapacidad(filas.stream().mapToInt(FilaTipo::aforo).sum());
         }
+
+        List<String> nuevasImagenes = new ArrayList<>();
+        List<String> imagenesAnteriores = new ArrayList<>();
+
+        try {
+            if (imagenBytes != null) {
+                if (imagenService.isConfigurado()) {
+                    if (evento.getImagenPublicId() != null) {
+                        imagenesAnteriores.add(evento.getImagenPublicId());
+                    }
+                    ImagenService.ImagenSubida subida = imagenService.subir(imagenFile, "eventos/banners");
+                    nuevasImagenes.add(subida.publicId());
+                    evento.setImagenUrl(subida.url());
+                    evento.setImagenPublicId(subida.publicId());
+                    evento.setImagenEvento(null);
+                } else {
+                    evento.setImagenEvento(imagenBytes);
+                    evento.setImagenUrl(null);
+                    evento.setImagenPublicId(null);
+                }
+            }
+            if (croquisBytes != null) {
+                if (imagenService.isConfigurado()) {
+                    if (evento.getCroquisPublicId() != null) {
+                        imagenesAnteriores.add(evento.getCroquisPublicId());
+                    }
+                    ImagenService.ImagenSubida subida = imagenService.subir(croquisFile, "eventos/croquis");
+                    nuevasImagenes.add(subida.publicId());
+                    evento.setCroquisUrl(subida.url());
+                    evento.setCroquisPublicId(subida.publicId());
+                    evento.setCroquis(null);
+                } else {
+                    evento.setCroquis(croquisBytes);
+                    evento.setCroquisUrl(null);
+                    evento.setCroquisPublicId(null);
+                }
+            }
+        } catch (RuntimeException e) {
+            nuevasImagenes.forEach(imagenService::eliminar);
+            throw e;
+        }
+        programarLimpiezaImagenes(nuevasImagenes, imagenesAnteriores);
+
         return eventoRepository.save(evento);
     }
 
@@ -596,4 +649,29 @@ public class OrganizadorService {
         if (!texto.isEmpty() && "=+-@".indexOf(texto.charAt(0)) >= 0) texto = "'" + texto;
         return "\"" + texto + "\"";
     }
+
+    private void programarLimpiezaImagenes(List<String> nuevasImagenes, List<String> imagenesAnteriores) {
+
+        if (nuevasImagenes.isEmpty() && imagenesAnteriores.isEmpty()) {
+            return;
+        }
+
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override
+            public void afterCommit() {
+                imagenesAnteriores.forEach(imagenService::eliminar);
+            }
+            @Override
+            public void afterCompletion(int status) {
+                if (status != TransactionSynchronization.STATUS_COMMITTED) {
+                    nuevasImagenes.forEach(imagenService::eliminar);
+                }
+            }
+        }
+        );
+    }
+
+
 }
+
+
