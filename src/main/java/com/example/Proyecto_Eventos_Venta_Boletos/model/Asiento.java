@@ -4,6 +4,7 @@ import com.example.Proyecto_Eventos_Venta_Boletos.EstadosENUM.TipoAsientoENUM;
 import jakarta.persistence.*;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
@@ -36,6 +37,8 @@ public class Asiento {
     private TipoAsientoENUM tipo;
 
     //LADO INVERSO
+    // Un asiento puede aparecer en varios boletos vendidos (uno por cada evento en que se venda)
+    @EqualsAndHashCode.Exclude
     @OneToMany(mappedBy = "asiento")
     private List<Boleto> boletos;
 
@@ -43,7 +46,7 @@ public class Asiento {
     public String toString() {
         return "Asiento{" +
                 "id=" + id +
-                ", zona=" + zona +
+                ", zonaId=" + (zona != null ? zona.getId() : null) +
                 ", fila=" + fila +
                 ", numero=" + numero +
                 ", tipo=" + tipo +

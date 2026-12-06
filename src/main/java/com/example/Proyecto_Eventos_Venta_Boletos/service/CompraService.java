@@ -5,8 +5,14 @@ import com.example.Proyecto_Eventos_Venta_Boletos.dto.BoletoDigitalDTO;
 import com.example.Proyecto_Eventos_Venta_Boletos.dto.CompraResumenDTO;
 import com.example.Proyecto_Eventos_Venta_Boletos.dto.ResumenCompraDTO;
 import com.example.Proyecto_Eventos_Venta_Boletos.dto.ZonaVentaDTO;
-import com.example.Proyecto_Eventos_Venta_Boletos.model.*;
-import com.example.Proyecto_Eventos_Venta_Boletos.repository.*;
+import com.example.Proyecto_Eventos_Venta_Boletos.model.Asistente;
+import com.example.Proyecto_Eventos_Venta_Boletos.model.Boleto;
+import com.example.Proyecto_Eventos_Venta_Boletos.model.Compra;
+import com.example.Proyecto_Eventos_Venta_Boletos.model.Evento;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.AsistenteRepository;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.BoletoRepository;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.CompraRepository;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.EventoRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.util.MapaRecinto;
 import com.example.Proyecto_Eventos_Venta_Boletos.util.QrSvg;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -50,24 +56,18 @@ public class CompraService {
     private final BoletoRepository boletoRepository;
     private final CompraRepository compraRepository;
     private final AsistenteRepository asistenteRepository;
-    private final ZonaRepository zonaRepository;
-    private final AsientoRepository asientoRepository;
     private final PasswordEncoder passwordEncoder;
+    private final RecintoService recintoService;
 
-    public CompraService(EventoRepository eventoRepository,
-                         BoletoRepository boletoRepository,
-                         CompraRepository compraRepository,
-                         AsistenteRepository asistenteRepository,
-                         ZonaRepository zonaRepository,
-                         AsientoRepository asientoRepository,
-                         PasswordEncoder passwordEncoder) {
+    public CompraService(EventoRepository eventoRepository, BoletoRepository boletoRepository,
+                         CompraRepository compraRepository, AsistenteRepository asistenteRepository,
+                         PasswordEncoder passwordEncoder, RecintoService recintoService) {
         this.eventoRepository = eventoRepository;
         this.boletoRepository = boletoRepository;
         this.compraRepository = compraRepository;
         this.asistenteRepository = asistenteRepository;
-        this.zonaRepository = zonaRepository;
-        this.asientoRepository = asientoRepository;
         this.passwordEncoder = passwordEncoder;
+        this.recintoService = recintoService;
     }
 
     // ---------------------------------------------------------------- Opciones de venta
@@ -290,46 +290,6 @@ public class CompraService {
         }
         ResumenCompraDTO resumen = validarYCalcular(evento, tipo, separarAsientos(asientos), cantidad != null ? cantidad : 0);
 
-        List<Asiento> asientosPersistidos = new ArrayList<>();
-
-        if (resumen.isConAsientos()) {
-
-            if (evento.getRecinto() == null) {
-                throw new IllegalStateException(
-                        "Este evento no tiene un recinto con inventario de asientos registrado."
-                );
-            }
-
-            MapaRecinto.Zona zonaMapa = MapaRecinto.porCodigo(resumen.getZonaCodigo())
-                    .orElseThrow(() -> new IllegalStateException(
-                            "La zona seleccionada no existe en el mapa."
-                    ));
-
-            Zona zonaBD = zonaRepository.findByRecintoId(evento.getRecinto().getId())
-                    .stream()
-                    .filter(z -> z.getTipo() != null
-                            && z.getTipo().name().equals(zonaMapa.codigo()))
-                    .findFirst()
-                    .orElseThrow(() -> new IllegalStateException(
-                            "La zona no está registrada en el recinto."
-                    ));
-
-            for (String codigo : resumen.getAsientos()) {
-
-                String letraFila = codigo.substring(0, 1);
-                int fila = zonaMapa.filas().indexOf(letraFila) + 1;
-                int numero = Integer.parseInt(codigo.substring(1));
-
-                Asiento asiento = asientoRepository
-                        .findByZonaIdAndFilaAndNumero(zonaBD.getId(), fila, numero)
-                        .orElseThrow(() -> new IllegalStateException(
-                                "El asiento " + codigo + " no está registrado en el inventario del recinto."
-                        ));
-
-                asientosPersistidos.add(asiento);
-            }
-        }
-
         // El asistente se identifica por su correo; si es la primera vez que compra, se registra
         Asistente asistente = asistenteRepository.findByCorreo(correoNormalizado)
                 .orElseGet(() -> asistenteRepository.save(Asistente.builder()
@@ -362,7 +322,11 @@ public class CompraService {
                     .cantidad(1)
                     .zonaCodigo(resumen.getZonaCodigo())
                     .codigoAsiento(resumen.isConAsientos() ? resumen.getAsientos().get(i) : null)
-                    .asiento(resumen.isConAsientos() ? asientosPersistidos.get(i) : null)
+                    // Asiento guardado del recinto (si el evento usa el recinto de la plantilla)
+                    .asiento(resumen.isConAsientos()
+                            ? recintoService.buscarAsiento(evento.getRecinto(), resumen.getZonaCodigo(), resumen.getAsientos().get(i)).orElse(null)
+                            : null)
+                    .categoria(tipo.getCategoria())
                     .build());
         }
         compra.setBoletos(vendidos);

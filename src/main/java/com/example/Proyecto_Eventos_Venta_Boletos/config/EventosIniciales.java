@@ -15,7 +15,11 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import javax.imageio.ImageIO;
-import java.awt.*;
+import java.awt.BasicStroke;
+import java.awt.Color;
+import java.awt.GradientPaint;
+import java.awt.Graphics2D;
+import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -65,7 +69,7 @@ public class EventosIniciales implements CommandLineRunner {
 
     private record EventoPrueba(String nombre, String descripcion, String categoria, String lugar,
                                 LocalDateTime fecha, String modalidad, EstadoEventoENUM estado,
-                                Integer capacidad, Color colorBanner, List<TipoPrueba> tipos) {}
+                                Integer capacidad, Color colorBanner, String artistas, List<TipoPrueba> tipos) {}
 
     @Override
     public void run(String... args) {
@@ -94,9 +98,6 @@ public class EventosIniciales implements CommandLineRunner {
                 log.warn("No se pudo crear el evento de prueba «{}»: {}", prueba.nombre(), e.getMessage());
             }
         }
-
-        actualizarRecintoRock(organizador.getId());
-
         if (creados > 0) {
             log.info("Se crearon {} eventos de prueba para {}", creados, CORREO_ORGANIZADOR);
         }
@@ -129,7 +130,7 @@ public class EventosIniciales implements CommandLineRunner {
         }
 
         organizadorService.procesarYGuardarEvento(evento, null, null, organizadorId,
-                ids, nombres, precios, aforos, descripciones);
+                ids, nombres, precios, aforos, descripciones, prueba.artistas());
     }
 
     /**
@@ -153,6 +154,7 @@ public class EventosIniciales implements CommandLineRunner {
                         "Tres bandas independientes de la región en una sola noche.",
                         "Indie", "Foro Konticket, Cd. Obregón", esteSabado,
                         "GENERAL", EstadoEventoENUM.DISPONIBLE, 400, new Color(0x7C3AED),
+                        "Los Ecos del Valle, Luna Rota",
                         List.of(new TipoPrueba("General", 350, 300, "Acceso a la pista"),
                                 new TipoPrueba("VIP", 700, 80, "Zona preferente frente al escenario y barra exclusiva"))),
 
@@ -160,6 +162,7 @@ public class EventosIniciales implements CommandLineRunner {
                         "Lo mejor del rock nacional en el estadio, con escenario lateral.",
                         "Rock", "Estadio Konticket, Cd. Obregón", hoy.plusDays(10).atTime(20, 0),
                         "NUMERADO", EstadoEventoENUM.DISPONIBLE, null, new Color(0xE6005C),
+                        "Rebelión Eléctrica, Cactus Rojo",
                         List.of(new TipoPrueba("Palco VIP", 1500, 0, "Palcos frente a la cancha"),
                                 new TipoPrueba("Zona Fan Sillas", 900, 0, "Sillas frente al escenario"),
                                 new TipoPrueba("Zona Fan Pie", 600, 500, "Cancha general de pie"),
@@ -170,6 +173,7 @@ public class EventosIniciales implements CommandLineRunner {
                         "Seis horas de música electrónica al atardecer con DJs invitados.",
                         "Electrónica", "Parque Konticket, Cd. Obregón", hoy.plusDays(20).atTime(18, 0),
                         "GENERAL", EstadoEventoENUM.DISPONIBLE, 900, new Color(0x0EA5E9),
+                        "DJ Ámbar, Neón Sur",
                         List.of(new TipoPrueba("Early Access", 400, 200, "Entrada antes de las 7 pm"),
                                 new TipoPrueba("General", 550, 600, "Acceso general"),
                                 new TipoPrueba("Backstage", 1200, 50, "Acceso a backstage y zona lounge"))),
@@ -178,18 +182,21 @@ public class EventosIniciales implements CommandLineRunner {
                         "Noche de reguetón y trap con artistas locales.",
                         "Urbano", "Salón Konticket, Cd. Obregón", hoyEnLaNoche,
                         "GENERAL", EstadoEventoENUM.DISPONIBLE, 400, new Color(0xF97316),
+                        "Kaito MX, La Zorra del Barrio",
                         List.of(new TipoPrueba("General", 280, 400, "Acceso general"))),
 
                 new EventoPrueba("Acústico Íntimo",
                         "Concierto acústico con cupo limitado. Boletos agotados.",
                         "Indie", "Café Konticket, Cd. Obregón", hoy.plusDays(6).atTime(20, 30),
                         "GENERAL", EstadoEventoENUM.AGOTADO, 60, new Color(0x10B981),
+                        "Mar Ibarra",
                         List.of(new TipoPrueba("General", 250, 60, "Mesa compartida"))),
 
                 new EventoPrueba("Las Voces del Desierto",
                         "Obra de teatro sobre historias de la región.",
                         "Arte y Teatro", "Teatro Konticket, Cd. Obregón", hoy.plusDays(35).atTime(19, 0),
                         "GENERAL", EstadoEventoENUM.DISPONIBLE, 150, new Color(0xA16207),
+                        "",
                         List.of(new TipoPrueba("Butaca", 250, 150, "Butaca numerada en sala"))),
 
                 // Sin tipos de boleto: aparece como "Próximamente"
@@ -197,6 +204,7 @@ public class EventosIniciales implements CommandLineRunner {
                         "Festival de música en vivo. Boletos a la venta muy pronto.",
                         "Música en Vivo / Festivales", "Explanada Konticket, Cd. Obregón", hoy.plusDays(45).atTime(16, 0),
                         "GENERAL", EstadoEventoENUM.DISPONIBLE, 2000, new Color(0x2563EB),
+                        "Los Ecos del Valle, Rebelión Eléctrica",
                         List.of())
         );
     }
@@ -240,109 +248,6 @@ public class EventosIniciales implements CommandLineRunner {
         } catch (IOException | RuntimeException | LinkageError e) {
             log.warn("No se pudo generar el banner de prueba: {}", e.getMessage());
             return null;
-        }
-    }
-
-    private void actualizarRecintoRock(Long organizadorId) {
-
-        Evento evento = eventoRepository.findByOrganizadorId(organizadorId)
-                .stream()
-                .filter(e -> MapaRecinto.normalizar(e.getNombre())
-                        .equals(MapaRecinto.normalizar("Rock en la Explanada")))
-                .findFirst()
-                .orElse(null);
-
-        if (evento == null) {
-            log.warn("No se encontró Rock en la Explanada para asociar su recinto.");
-            return;
-        }
-
-        try {
-            organizadorService.asociarRecintoAEventoExistente(
-                    evento.getId(),
-                    organizadorId,
-                    "Estadio Konticket",
-                    "Cd. Obregón, Sonora",
-                    generarCroquis()
-            );
-
-            log.info("Se procesó la asociación del recinto de Rock en la Explanada.");
-
-        } catch (RuntimeException e) {
-            log.warn("No se pudo asociar el recinto de Rock en la Explanada: {}",
-                    e.getMessage());
-        }
-    }
-
-    private byte[] generarCroquis() {
-
-        BufferedImage imagen = new BufferedImage(
-                1000, 700, BufferedImage.TYPE_INT_RGB
-        );
-
-        Graphics2D g = imagen.createGraphics();
-
-        try {
-            g.setColor(Color.WHITE);
-            g.fillRect(0, 0, 1000, 700);
-
-            g.setColor(Color.BLACK);
-            g.setFont(new Font("Arial", Font.BOLD, 30));
-            g.drawString("ESTADIO KONTICKET", 330, 55);
-
-            // Escenario
-            g.setColor(new Color(80, 80, 80));
-            g.fillRoundRect(350, 100, 300, 75, 15, 15);
-
-            g.setColor(Color.WHITE);
-            g.setFont(new Font("Arial", Font.BOLD, 22));
-            g.drawString("ESCENARIO", 425, 145);
-
-            // Zona VIP
-            g.setColor(new Color(230, 190, 40));
-            g.fillRoundRect(300, 190, 400, 65, 12, 12);
-
-            g.setColor(Color.BLACK);
-            g.drawString("PALCO VIP", 420, 230);
-
-            // Zona Fan
-            g.setColor(new Color(220, 80, 100));
-            g.fillRoundRect(200, 275, 600, 100, 12, 12);
-
-            g.setColor(Color.WHITE);
-            g.drawString("ZONA FAN", 430, 330);
-
-            // Zona Preferente
-            g.setColor(new Color(60, 130, 210));
-            g.fillRoundRect(100, 395, 800, 65, 12, 12);
-
-            g.setColor(Color.WHITE);
-            g.drawString("PREFERENTE", 420, 435);
-
-            // Zona General
-            g.setColor(new Color(70, 160, 100));
-            g.fillRoundRect(100, 480, 800, 65, 12, 12);
-
-            g.setColor(Color.WHITE);
-            g.drawString("GENERAL", 440, 520);
-
-            // Zona Fan Pie
-            g.setColor(new Color(140, 100, 170));
-            g.fillRoundRect(100, 565, 800, 65, 12, 12);
-
-            g.setColor(Color.WHITE);
-            g.drawString("ZONA FAN PIE", 410, 605);
-
-        } finally {
-            g.dispose();
-        }
-
-        try (ByteArrayOutputStream salida = new ByteArrayOutputStream()) {
-            ImageIO.write(imagen, "jpg", salida);
-            return salida.toByteArray();
-
-        } catch (IOException e) {
-            throw new IllegalStateException("No se pudo generar el croquis.", e);
         }
     }
 }

@@ -1,11 +1,11 @@
 package com.example.Proyecto_Eventos_Venta_Boletos.model;
 
-import java.util.Arrays;
 import java.util.List;
 
 import jakarta.persistence.*;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
@@ -24,14 +24,16 @@ public class Recinto {
     @Column(name = "nombre", nullable = false, length = 70)
     private String nombre;
 
-    @Column(name = "direccion", nullable = false, length = 30)
+    @Column(name = "direccion", nullable = false, length = 150)
     private String direccion;
 
     @Lob
-    @Column(name = "croquis", nullable = false, columnDefinition = "LONGBLOB")
+    // Opcional: la plantilla de Konticket se dibuja en la página, no necesita imagen
+    @Column(name = "croquis", columnDefinition = "LONGBLOB")
     private byte[] croquis;
 
     //LADO INVERSO
+    @EqualsAndHashCode.Exclude
     @OneToMany(mappedBy = "recinto", cascade = CascadeType.ALL)
     private List<Zona> zonas;
 
@@ -44,7 +46,6 @@ public class Recinto {
                 "id=" + id +
                 ", nombre='" + nombre + '\'' +
                 ", direccion='" + direccion + '\'' +
-                ", croquis='" + croquis + '\'' +
                 '}';
     }
 

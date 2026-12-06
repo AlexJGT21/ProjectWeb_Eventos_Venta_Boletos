@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 
 import java.util.List;
@@ -33,6 +34,7 @@ public class Zona {
     private TipoZonaENUM tipo;
 
     //LADO INVERSO
+    @EqualsAndHashCode.Exclude
     @OneToMany(mappedBy = "zona", cascade = CascadeType.ALL)
     private List<Asiento> asientos;
 
@@ -40,10 +42,9 @@ public class Zona {
     public String toString() {
         return "Zona{" +
                 "id='" + id + '\'' +
-                ", recinto=" + recinto +
+                ", recintoId=" + (recinto != null ? recinto.getId() : null) +
                 ", nombreZona='" + nombreZona + '\'' +
                 ", tipo=" + tipo +
-                ", asiento=" + asientos +
                 '}';
     }
 

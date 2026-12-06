@@ -2,13 +2,24 @@ package com.example.Proyecto_Eventos_Venta_Boletos.service;
 
 import com.example.Proyecto_Eventos_Venta_Boletos.EstadosENUM.BoletoEstadoENUM;
 import com.example.Proyecto_Eventos_Venta_Boletos.EstadosENUM.EstadoEventoENUM;
-import com.example.Proyecto_Eventos_Venta_Boletos.EstadosENUM.TipoAsientoENUM;
-import com.example.Proyecto_Eventos_Venta_Boletos.EstadosENUM.TipoZonaENUM;
 import com.example.Proyecto_Eventos_Venta_Boletos.dto.CurvaVentasDTO;
 import com.example.Proyecto_Eventos_Venta_Boletos.dto.InventarioBoletoDTO;
 import com.example.Proyecto_Eventos_Venta_Boletos.dto.MetricasOrganizadorDTO;
-import com.example.Proyecto_Eventos_Venta_Boletos.model.*;
-import com.example.Proyecto_Eventos_Venta_Boletos.repository.*;
+import com.example.Proyecto_Eventos_Venta_Boletos.model.Artista;
+import com.example.Proyecto_Eventos_Venta_Boletos.model.ArtistaEvento;
+import com.example.Proyecto_Eventos_Venta_Boletos.model.Asistente;
+import com.example.Proyecto_Eventos_Venta_Boletos.model.Boleto;
+import com.example.Proyecto_Eventos_Venta_Boletos.model.Compra;
+import com.example.Proyecto_Eventos_Venta_Boletos.model.Evento;
+import com.example.Proyecto_Eventos_Venta_Boletos.model.Organizador;
+import com.example.Proyecto_Eventos_Venta_Boletos.model.TipoBoleto;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.AdministradorRepository;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.ArtistaRepository;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.AsistenteRepository;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.BoletoRepository;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.CompraRepository;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.EventoRepository;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.OrganizadorRepository;
 import com.example.Proyecto_Eventos_Venta_Boletos.util.MapaRecinto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -33,16 +44,16 @@ import java.util.Optional;
 @Service
 public class OrganizadorService {
 
-    @Autowired
     private final OrganizadorRepository organizadorRepository;
     private final EventoRepository eventoRepository;
     private final CompraRepository compraRepository;
     private final BoletoRepository boletoRepository;
     private final AsistenteRepository asistenteRepository;
     private final AdministradorRepository administradorRepository;
-    private final RecintoRepository recintoRepository;
     private final PasswordEncoder passwordEncoder;
     private final ImagenService imagenService;
+    private final RecintoService recintoService;
+    private final ArtistaRepository artistaRepository;
 
     @Autowired
     public OrganizadorService(OrganizadorRepository organizadorRepository,
@@ -51,18 +62,20 @@ public class OrganizadorService {
                               BoletoRepository boletoRepository,
                               AsistenteRepository asistenteRepository,
                               AdministradorRepository administradorRepository,
-                              RecintoRepository reintoRepository,
                               PasswordEncoder passwordEncoder,
-                              ImagenService imagenService) {
+                              ImagenService imagenService,
+                              RecintoService recintoService,
+                              ArtistaRepository artistaRepository) {
         this.organizadorRepository = organizadorRepository;
         this.eventoRepository = eventoRepository;
         this.compraRepository = compraRepository;
         this.boletoRepository = boletoRepository;
         this.asistenteRepository = asistenteRepository;
         this.administradorRepository = administradorRepository;
-        this.recintoRepository = reintoRepository;
         this.passwordEncoder = passwordEncoder;
         this.imagenService = imagenService;
+        this.recintoService = recintoService;
+        this.artistaRepository = artistaRepository;
     }
 
     // --- CRUD del Organizador ---
@@ -158,89 +171,7 @@ public class OrganizadorService {
             throw new SecurityException("No tienes permiso para editar este evento");
         }
         evento.getTiposBoleto().size(); // carga los tipos de boleto para la vista
-
-        if(evento.getRecinto() != null) {
-            evento.setNombreRecinto(evento.getRecinto().getNombre());
-            evento.setDireccionRecinto(evento.getRecinto().getDireccion());
-        }
         return evento;
-    }
-
-    private void asociarRecinto(Evento evento, byte[] croquisBytes) {
-        String nombre = evento.getNombreRecinto() != null ? evento.getNombreRecinto().trim() : "";
-
-        String direccion = evento.getDireccionRecinto() != null ? evento.getDireccionRecinto().trim() : "";
-
-        if (nombre.isBlank() && direccion.isBlank()) {
-            return;
-        }
-
-        if (nombre.isBlank() || direccion.isBlank()) {
-            throw new IllegalStateException("Debes proporcionar el nombre y la dirección del recinto.");
-        }
-
-        if (nombre.length() > 70 || direccion.length() > 30) {
-            throw new IllegalStateException("El nombre o la dirección del recinto exceden la longitud permitida.");
-        }
-
-        Optional<Recinto> existente = recintoRepository.findByNombreAndDireccion(nombre, direccion);
-
-        // Si ya existe, reutilizamos su inventario y su croquis.
-        if (existente.isPresent()) {
-            evento.setRecinto(existente.get());
-            return;
-        }
-
-        if (croquisBytes == null || croquisBytes.length == 0) {
-            throw new IllegalStateException("Debes subir el croquis para registrar un recinto nuevo.");
-        }
-
-        Recinto recinto = Recinto.builder()
-                .nombre(nombre)
-                .direccion(direccion)
-                .croquis(croquisBytes)
-                .zonas(new ArrayList<>())
-                .build();
-
-        List<Zona> zonas = new ArrayList<>();
-
-        for (MapaRecinto.Zona zonaMapa : MapaRecinto.ZONAS) {
-
-            Zona zona = Zona.builder()
-                    .recinto(recinto)
-                    .nombreZona(zonaMapa.nombre())
-                    .tipo(TipoZonaENUM.valueOf(zonaMapa.codigo()))
-                    .asientos(new ArrayList<>())
-                    .build();
-
-            List<Asiento> asientos = new ArrayList<>();
-
-            for (int i = 0; i < zonaMapa.filas().size(); i++) {
-
-                int numeroFila = i + 1;
-
-                for (int numero = 1;
-                     numero <= zonaMapa.asientosPorFila();
-                     numero++) {
-
-                    Asiento asiento = Asiento.builder()
-                            .zona(zona)
-                            .fila(numeroFila)
-                            .numero(numero)
-                            .tipo(TipoAsientoENUM.valueOf(zonaMapa.codigo()))
-                            .build();
-
-                    asientos.add(asiento);
-                }
-            }
-            zona.setAsientos(asientos);
-            zonas.add(zona);
-        }
-
-        recinto.setZonas(zonas);
-        recintoRepository.save(recinto);
-        evento.setRecinto(recinto);
-
     }
 
     /** Fila de tipo de boleto tal como llega del Paso 3 del formulario. */
@@ -250,6 +181,24 @@ public class OrganizadorService {
      * Guarda un evento nuevo o, si trae id, actualiza uno existente del organizador junto con
      * sus tipos de boleto (Paso 3). Las reglas que protegen las ventas ya hechas lanzan
      * IllegalStateException con un mensaje para mostrar en el formulario.
+     * Esta versión no toca el line-up de artistas del evento.
+     */
+    public Evento procesarYGuardarEvento(Evento datos,
+                                          MultipartFile imagenFile,
+                                          MultipartFile croquisFile,
+                                          Long organizadorId,
+                                          List<Long> tipoId,
+                                          List<String> tipoNombre,
+                                          List<Double> tipoPrecio,
+                                          List<Integer> tipoAforo,
+                                          List<String> tipoDescripcion) {
+        return procesarYGuardarEvento(datos, imagenFile, croquisFile, organizadorId,
+                tipoId, tipoNombre, tipoPrecio, tipoAforo, tipoDescripcion, null);
+    }
+
+    /**
+     * Igual que la anterior pero con el line-up del evento: nombres de artistas separados por coma
+     * o salto de línea. null = no cambiar los artistas; "" = quitarlos todos.
      */
     @Transactional
     public Evento procesarYGuardarEvento(Evento datos,
@@ -260,7 +209,8 @@ public class OrganizadorService {
                                           List<String> tipoNombre,
                                           List<Double> tipoPrecio,
                                           List<Integer> tipoAforo,
-                                          List<String> tipoDescripcion) {
+                                          List<String> tipoDescripcion,
+                                          String artistas) {
         boolean edicion = datos.getId() != null;
         Evento evento;
         if (edicion) {
@@ -269,8 +219,6 @@ public class OrganizadorService {
             evento.setDescripcion(datos.getDescripcion());
             evento.setCategoria(datos.getCategoria());
             evento.setLugar(datos.getLugar());
-            evento.setNombreRecinto(datos.getNombreRecinto());
-            evento.setDireccionRecinto(datos.getDireccionRecinto());
             evento.setFechaHoraEvento(datos.getFechaHoraEvento());
             evento.setCapacidad(datos.getCapacidad());
             if (datos.getEstadoEvento() != null) {
@@ -294,6 +242,10 @@ public class OrganizadorService {
             throw new IllegalStateException("No puedes cambiar la modalidad de asientos porque el evento ya tiene boletos vendidos.");
         }
         evento.setModalidadAsientos(modalidad);
+        // Con Mapa Numerado el evento usa el recinto guardado (sus zonas y asientos); en Entrada General no
+        if (!edicion || !evento.isConVentas()) {
+            evento.setRecinto("NUMERADO".equals(modalidad) ? recintoService.plantilla() : null);
+        }
 
         byte[] imagenBytes = null;
         byte[] croquisBytes = null;
@@ -307,12 +259,9 @@ public class OrganizadorService {
             }
             if (croquisFile != null && !croquisFile.isEmpty()) {
                 croquisBytes = croquisFile.getBytes();
-            } else if (datos.getCroquis() != null && datos.getCroquis().length > 0) {
-                croquisBytes = datos.getCroquis();
-            }
-
-            if (croquisBytes != null && !esImagenValida(croquisBytes)) {
-                throw new IllegalArgumentException("El croquis debe ser un archivo JPG, PNG, GIF o WEBP.");
+                if (!esImagenValida(croquisBytes)) {
+                    throw new IllegalStateException("El croquis debe ser un archivo JPG, PNG, GIF o WEBP.");
+                }
             }
         } catch (IOException e) {
             throw new RuntimeException("Error al procesar las imágenes del evento", e);
@@ -323,13 +272,14 @@ public class OrganizadorService {
             filas = ajustarAlMapa(filas);
         }
         sincronizarTipos(evento, filas);
+        if (artistas != null) {
+            sincronizarArtistas(evento, artistas);
+        }
 
         // Si no se capturó la capacidad, se usa el aforo de los boletos
         if (evento.getCapacidad() == null || evento.getCapacidad() <= 0) {
             evento.setCapacidad(filas.stream().mapToInt(FilaTipo::aforo).sum());
         }
-
-        asociarRecinto(evento, croquisBytes);
 
         List<String> nuevasImagenes = new ArrayList<>();
         List<String> imagenesAnteriores = new ArrayList<>();
@@ -352,7 +302,7 @@ public class OrganizadorService {
                 }
             }
             if (croquisBytes != null) {
-                if (croquisFile != null && !croquisFile.isEmpty() && imagenService.isConfigurado()) {
+                if (imagenService.isConfigurado()) {
                     if (evento.getCroquisPublicId() != null) {
                         imagenesAnteriores.add(evento.getCroquisPublicId());
                     }
@@ -416,6 +366,47 @@ public class OrganizadorService {
         return ajustadas;
     }
 
+    /**
+     * Deja el line-up del evento igual a la lista de nombres: crea el Artista si todavía no existe
+     * (se reutiliza si ya estaba registrado, sin importar mayúsculas) y agrega o quita los
+     * vínculos ArtistaEvento que cambiaron.
+     */
+    private void sincronizarArtistas(Evento evento, String texto) {
+        java.util.Map<String, String> nombres = new java.util.LinkedHashMap<>();
+        for (String nombre : texto.split("[,;\\n]")) {
+            String limpio = nombre.trim().replaceAll("\\s+", " ");
+            if (limpio.isEmpty()) continue;
+            if (limpio.length() > 80) {
+                throw new IllegalStateException("El nombre del artista «" + limpio.substring(0, 20) + "…» es demasiado largo (máximo 80 caracteres).");
+            }
+            nombres.putIfAbsent(MapaRecinto.normalizar(limpio), limpio);
+        }
+
+        if (evento.getArtistaEventos() == null) {
+            evento.setArtistaEventos(new ArrayList<>());
+        }
+        // Se quitan los que ya no están en la lista (orphanRemoval borra el vínculo, no al artista)
+        evento.getArtistaEventos().removeIf(ae -> ae.getArtista() == null
+                || !nombres.containsKey(MapaRecinto.normalizar(ae.getArtista().getNombre())));
+        java.util.Set<String> yaVinculados = new java.util.HashSet<>();
+        for (ArtistaEvento ae : evento.getArtistaEventos()) {
+            yaVinculados.add(MapaRecinto.normalizar(ae.getArtista().getNombre()));
+        }
+
+        for (java.util.Map.Entry<String, String> entrada : nombres.entrySet()) {
+            if (yaVinculados.contains(entrada.getKey())) continue;
+            Artista artista = artistaRepository.findFirstByNombreIgnoreCase(entrada.getValue())
+                    .orElseGet(() -> artistaRepository.save(Artista.builder().nombre(entrada.getValue()).build()));
+            evento.getArtistaEventos().add(ArtistaEvento.builder().artista(artista).evento(evento).build());
+        }
+    }
+
+    // Si el organizador no escribió descripción, se usan las características del tipo del catálogo
+    private static String descripcionDe(FilaTipo fila, TipoBoleto categoria) {
+        boolean vacia = fila.descripcion() == null || fila.descripcion().isBlank();
+        return vacia && categoria != null ? categoria.getCaracteristicas() : fila.descripcion();
+    }
+
     /** Crea, actualiza o elimina los tipos de boleto del evento según lo que llegó del formulario. */
     private void sincronizarTipos(Evento evento, List<FilaTipo> filas) {
         if (evento.getBoletos() == null) {
@@ -429,10 +420,12 @@ public class OrganizadorService {
         java.util.Set<Long> conservados = new java.util.HashSet<>();
         for (FilaTipo fila : filas) {
             Boleto tipo = fila.id() != null ? existentes.get(fila.id()) : null;
+            TipoBoleto categoria = recintoService.categoriaDe(fila.nombre()).orElse(null);
             if (tipo == null) {
                 evento.getBoletos().add(Boleto.builder()
                         .tipoNombre(fila.nombre())
-                        .descripcion(fila.descripcion())
+                        .descripcion(descripcionDe(fila, categoria))
+                        .categoria(categoria)
                         .precio(fila.precio())
                         .cantidad(fila.aforo())
                         .cantidadVendida(0)
@@ -453,7 +446,8 @@ public class OrganizadorService {
                         + vendidos + " boletos que ya se vendieron.");
             }
             tipo.setTipoNombre(fila.nombre());
-            tipo.setDescripcion(fila.descripcion());
+            tipo.setDescripcion(descripcionDe(fila, categoria));
+            tipo.setCategoria(categoria);
             tipo.setPrecio(fila.precio()); // el precio nuevo aplica a las ventas siguientes
             tipo.setCantidad(fila.aforo());
             if (tipo.getRestantes() == 0) {
@@ -728,31 +722,6 @@ public class OrganizadorService {
         return csv.toString();
     }
 
-    @Transactional
-    public void asociarRecintoAEventoExistente(
-            Long eventoId,
-            Long organizadorId,
-            String nombreRecinto,
-            String direccionRecinto,
-            byte[] croquisBytes) {
-
-        Evento evento = eventoRepository.findById(eventoId).orElseThrow(() -> new IllegalArgumentException("No se encontró el evento."));
-
-        if (evento.getOrganizador() == null || !organizadorId.equals(evento.getOrganizador().getId())) {
-            throw new IllegalStateException("El evento no pertenece a este organizador.");
-        }
-
-        if (evento.getRecinto() != null) {
-            return;
-        }
-
-        evento.setNombreRecinto(nombreRecinto);
-        evento.setDireccionRecinto(direccionRecinto);
-        asociarRecinto(evento, croquisBytes);
-
-        eventoRepository.save(evento);
-    }
-
     private static String celdaCsv(String valor) {
         if (valor == null) return "";
         String texto = valor.replace("\"", "\"\"");
@@ -783,8 +752,4 @@ public class OrganizadorService {
     }
 
 
-
-
 }
-
-

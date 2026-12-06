@@ -220,6 +220,7 @@
                         <a th:href="@{/venta-boletos(id=${evento.id})}" th:text="${evento.nombre}" class="card-event-link">Nombre del Evento</a>
                     </h3>
                     <p class="card-venue" th:text="${evento.lugar}">Lugar</p>
+                    <p class="card-venue" th:if="${evento.conArtistas}" th:text="'🎶 ' + ${evento.lineup}">Artistas</p>
 
                     <div class="card-footer-action">
                         <div class="price-box" th:if="${evento.conBoletos}">

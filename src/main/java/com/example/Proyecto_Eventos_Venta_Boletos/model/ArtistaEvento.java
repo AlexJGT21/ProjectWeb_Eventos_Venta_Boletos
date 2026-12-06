@@ -3,6 +3,7 @@ package com.example.Proyecto_Eventos_Venta_Boletos.model;
 import jakarta.persistence.*;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
 
@@ -24,6 +25,7 @@ public class ArtistaEvento {
     private Artista artista;
 
     //LADO PROPIEDAD
+    @EqualsAndHashCode.Exclude
     @ManyToOne
     @JoinColumn(name = "evento_id", nullable = false)
     private Evento evento;
@@ -32,8 +34,8 @@ public class ArtistaEvento {
     public String toString() {
         return "ArtistaEvento{" +
                 "id=" + id +
-                ", artista=" + artista +
-                ", evento=" + evento +
+                ", artistaId=" + (artista != null ? artista.getId() : null) +
+                ", eventoId=" + (evento != null ? evento.getId() : null) +
                 '}';
     }
 }

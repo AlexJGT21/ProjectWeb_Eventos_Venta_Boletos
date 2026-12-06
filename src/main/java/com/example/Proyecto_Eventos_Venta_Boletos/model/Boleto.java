@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 @NoArgsConstructor
 @Builder
-@Table(name = "boletos", uniqueConstraints = {@UniqueConstraint(name = "UK_BOLETO_EVENTO_ASIENTO", columnNames = {"evento_id", "asiento_id"})})
+@Table(name = "boletos")
 public class Boleto {
 
     @Id
@@ -21,10 +21,16 @@ public class Boleto {
 
     //LADO PROPIEDAD
     // Nullable: en venta general (sin mapa de asientos) un Boleto representa un TIPO/LOTE,
-    // no una butaca concreta. El asiento se asigna solo cuando el evento usa mapa numerado.
+    // no una butaca concreta. El asiento se asigna solo cuando el evento usa mapa numerado
+    // (ManyToOne: el mismo asiento físico se vende en distintos eventos).
     @ManyToOne
     @JoinColumn(name = "asiento_id", nullable = true)
     private Asiento asiento;
+
+    // Categoría del catálogo (TipoBoleto) a la que pertenece este tipo de boleto, si coincide con una zona del mapa
+    @ManyToOne
+    @JoinColumn(name = "tipo_boleto_id", nullable = true)
+    private TipoBoleto categoria;
 
     // Nombre comercial del tipo de boleto (Ej. "General", "VIP"). Nulo para boletos individuales con asiento.
     @Column(name = "tipoNombre", length = 60)

@@ -154,29 +154,15 @@
                                         <input type="text" th:field="*{lugar}" placeholder="Ej. Foro Pegaso, Toluca - CDMX">
                                     </div>
                                 </div>
+                                <div class="form-group">
+                                    <label>Artistas / Line-up</label>
+                                    <input type="text" name="artistas" th:value="${evento.lineup}" maxlength="300"
+                                           placeholder="Ej. Los Ángeles Azules, Café Tacvba (separados por coma)">
+                                </div>
                                 <div class="grid-2">
                                     <div class="form-group">
                                         <label>Capacidad Comercial Planeada</label>
                                         <input type="number" th:field="*{capacidad}" placeholder="Ej. 8500">
-                                    </div>
-                                </div>
-                                <div class="grid-2">
-                                    <div class="form-group">
-                                        <label>Nombre del recinto *</label>
-                                        <input type="text"
-                                               th:field="*{nombreRecinto}"
-                                               maxlength="70"
-                                               placeholder="Ej. Estadio Yaquis"
-                                               required>
-                                    </div>
-
-                                    <div class="form-group">
-                                        <label>Dirección del recinto *</label>
-                                        <input type="text"
-                                               th:field="*{direccionRecinto}"
-                                               maxlength="30"
-                                               placeholder="Ej. Calle 5 de Febrero 123"
-                                               required>
                                     </div>
                                 </div>
                             </div>

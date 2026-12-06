@@ -7,7 +7,8 @@ import java.util.Optional;
 
 /**
  * Distribución del recinto de ejemplo que se dibuja en la venta de boletos (ver ventaBoletos.html).
- * Los códigos coinciden con TipoZonaENUM. Para que una zona se venda en un evento, el organizador
+ * Los códigos coinciden con TipoZonaENUM, TipoAsientoENUM y TipoBoletoENUM, y se guardan en BD
+ * (Recinto, Zona, Asiento y TipoBoleto) con RecintoService al iniciar la aplicación. Para que una zona se venda en un evento, el organizador
  * debe crear un tipo de boleto con el mismo nombre que la zona (ej. "Lateral Azul").
  */
 public final class MapaRecinto {
@@ -30,6 +31,12 @@ public final class MapaRecinto {
 
         public int getTotalAsientos() {
             return filas.size() * asientosPorFila;
+        }
+
+        /** Número de fila (A = 1, B = 2...) como se guarda en Asiento.fila; 0 si el código no existe en la zona. */
+        public int indiceFila(String codigoAsiento) {
+            if (!existeAsiento(codigoAsiento)) return 0;
+            return filas.indexOf(codigoAsiento.substring(0, 1)) + 1;
         }
 
         /** true si el código de asiento (ej. "D8") existe en esta zona. */

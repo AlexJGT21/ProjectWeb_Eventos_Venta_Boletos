@@ -3,9 +3,9 @@ package com.example.Proyecto_Eventos_Venta_Boletos.model;
 import jakarta.persistence.*;
 import lombok.Builder;
 import lombok.Data;
+import lombok.EqualsAndHashCode;
 import lombok.NoArgsConstructor;
 import lombok.AllArgsConstructor;
-import java.util.Arrays;
 import java.util.List;
 
 @Entity
@@ -20,20 +20,22 @@ public class Artista {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "nombre", nullable = false, length = 20)
+    @Column(name = "nombre", nullable = false, length = 80)
     private String nombre;
 
-    @Column(name = "edad", nullable = false)
+    // Opcional: el organizador puede registrar al artista solo con su nombre
+    @Column(name = "edad")
     private Integer edad;
 
-    @Column(name = "telefono",  nullable = false)
+    @Column(name = "telefono")
     private String telefono;
 
     @Lob
-    @Column(name = "imagen", nullable = false, columnDefinition = "BLOB")
+    @Column(name = "imagen", columnDefinition = "LONGBLOB")
     private byte[] imagen;
 
     //LADO INVERSO
+    @EqualsAndHashCode.Exclude
     @OneToMany(mappedBy = "artista", cascade = CascadeType.ALL)
     private List<ArtistaEvento> artistaEventos;
 
@@ -44,7 +46,6 @@ public class Artista {
                 ", nombre='" + nombre + '\'' +
                 ", edad=" + edad +
                 ", telefono='" + telefono + '\'' +
-                ", imagen=" + Arrays.toString(imagen) +
                 '}';
     }
 
