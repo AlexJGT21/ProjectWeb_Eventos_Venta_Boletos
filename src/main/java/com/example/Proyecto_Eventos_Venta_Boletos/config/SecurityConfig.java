@@ -9,7 +9,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.core.Authentication;
@@ -18,6 +17,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.SavedRequestAwareAuthenticationSuccessHandler;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import com.example.Proyecto_Eventos_Venta_Boletos.dto.AuthResponseDTO;
 
 import java.io.IOException;
 import java.time.Duration;
@@ -27,7 +27,7 @@ import java.time.Duration;
 public class SecurityConfig {
 
     // Llave con la que se firma la cookie de "Recordar mi sesión"
-    private static final String LLAVE_RECORDAR_SESION = "konticket-recordar-sesion";
+    //private static final String LLAVE_RECORDAR_SESION = "konticket-recordar-sesion";
 
     // REQUISITO: Las contraseñas deben almacenarse cifradas con BCrypt, nunca en texto plano
     @Bean
@@ -38,11 +38,10 @@ public class SecurityConfig {
     // Se comparte AuthenticationManager para el formulario web
     // y el endpoint REST de autenticación.
     @Bean
-    public AuthenticationManager authenticationManager(
-            AuthenticationConfiguration config) throws Exception {
-
-        return config.getAuthenticationManager();
+    public AuthenticationManager authenticationManager(ApiAuthenticationProvider apiAuthenticationProvider) {
+        return new org.springframework.security.authentication.ProviderManager(apiAuthenticationProvider);
     }
+
 
     @Bean
     public FilterRegistrationBean<JwtAuthenticationFilter> jwtFilterRegistration(
@@ -59,11 +58,12 @@ public class SecurityConfig {
     // REQUISITO: Configuración mediante SecurityFilterChain
     // El inicio de sesión se valida contra administradores, organizadores y asistentes (ver UsuarioDetailsService)
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity http,
-                                                   UsuarioDetailsService usuarioDetailsService,
-                                                   JwtAuthenticationFilter jwtAuthenticationFilter,
-                                                   JwtService jwtService) throws Exception {
-        http
+    public SecurityFilterChain securityFilterChain(
+        HttpSecurity http,
+        ApiAuthenticationProvider apiAuthenticationProvider,
+        JwtAuthenticationFilter jwtAuthenticationFilter) throws Exception {
+                http
+                .authenticationProvider(apiAuthenticationProvider)
                 .csrf(csrf ->csrf
                         .ignoringRequestMatchers("/api/v1/auth/login"))
                 .authorizeHttpRequests(auth -> auth
@@ -77,16 +77,9 @@ public class SecurityConfig {
                         .loginProcessingUrl("/login") // La ruta a la que el formulario hace POST
                         .usernameParameter("email") // Nombres de los campos del formulario
                         .passwordParameter("password")
-                        .successHandler(redireccionSegunRol(jwtService)) // Admin -> dashboard, organizador -> panel, asistente -> mis boletos
+                        .successHandler(redireccionSegunRol()) // Admin -> dashboard, organizador -> panel, asistente -> mis boletos
                         .failureUrl("/user-login?error")
                         .permitAll()
-                )
-                // Casilla "¿Recordar mi sesión?" del login (name="remember")
-                .rememberMe(recordar -> recordar
-                        .key(LLAVE_RECORDAR_SESION)
-                        .rememberMeParameter("remember")
-                        .tokenValiditySeconds(14 * 24 * 60 * 60) // 14 días
-                        .userDetailsService(usuarioDetailsService)
                 )
                 .logout(logout -> logout
                         .logoutUrl("/logout")
@@ -113,9 +106,8 @@ public class SecurityConfig {
      * Si el usuario venía de una página protegida, regresa a ella; si no, el administrador
      * va a su dashboard, el organizador a su panel y el asistente a sus boletos.
      */
-    private SavedRequestAwareAuthenticationSuccessHandler redireccionSegunRol(
-            JwtService jwtService) {
-
+    
+    private SavedRequestAwareAuthenticationSuccessHandler redireccionSegunRol() {
         return new SavedRequestAwareAuthenticationSuccessHandler() {
 
             @Override
@@ -125,27 +117,19 @@ public class SecurityConfig {
                     Authentication authentication)
                     throws IOException, ServletException {
 
-                // 1. Generar el token utilizando el correo del usuario.
-                String token = jwtService.generateToken(
-                        authentication.getName()
-                );
+                // 1. Recuperar la respuesta de autenticación de Konticket-API.
+                if (!(authentication.getDetails() instanceof AuthResponseDTO authResponse)) {
+                    throw new ServletException("No se recibió el JWT de Konticket-API");
+                }
 
-                // 2. Crear una cookie que almacena el token.
+                // 2. Crear una cookie que almacena el JWT recibido de la API.
                 ResponseCookie cookie = ResponseCookie
-                        .from(JwtService.COOKIE_NAME, token)
-
+                        .from(JwtService.COOKIE_NAME, authResponse.getToken())
                         .httpOnly(true)
-
                         .secure(request.isSecure())
-
                         .sameSite("Lax")
-
                         .path("/")
-
-                        .maxAge(Duration.ofMillis(
-                                jwtService.getExpirationMillis()
-                        ))
-
+                        .maxAge(Duration.ofDays(1))
                         .build();
 
                 // 3. Enviar la cookie al navegador.
@@ -180,7 +164,8 @@ public class SecurityConfig {
     }
 
     private static boolean tieneRol(Authentication authentication, String rol) {
-        return authentication.getAuthorities().stream().anyMatch(a -> rol.equals(a.getAuthority()));
+        return authentication.getAuthorities().stream()
+                .anyMatch(a -> rol.equals(a.getAuthority()));
     }
 
     private static void borrarCookieJwt(
@@ -189,17 +174,11 @@ public class SecurityConfig {
 
         ResponseCookie cookie = ResponseCookie
                 .from(JwtService.COOKIE_NAME, "")
-
                 .httpOnly(true)
-
                 .secure(request.isSecure())
-
                 .sameSite("Lax")
-
                 .path("/")
-
                 .maxAge(Duration.ZERO)
-
                 .build();
 
         response.addHeader(
@@ -207,7 +186,4 @@ public class SecurityConfig {
                 cookie.toString()
         );
     }
-
-
 }
-
