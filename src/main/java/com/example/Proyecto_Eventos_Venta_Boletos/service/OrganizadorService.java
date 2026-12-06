@@ -2,20 +2,13 @@ package com.example.Proyecto_Eventos_Venta_Boletos.service;
 
 import com.example.Proyecto_Eventos_Venta_Boletos.EstadosENUM.BoletoEstadoENUM;
 import com.example.Proyecto_Eventos_Venta_Boletos.EstadosENUM.EstadoEventoENUM;
+import com.example.Proyecto_Eventos_Venta_Boletos.EstadosENUM.TipoAsientoENUM;
+import com.example.Proyecto_Eventos_Venta_Boletos.EstadosENUM.TipoZonaENUM;
 import com.example.Proyecto_Eventos_Venta_Boletos.dto.CurvaVentasDTO;
 import com.example.Proyecto_Eventos_Venta_Boletos.dto.InventarioBoletoDTO;
 import com.example.Proyecto_Eventos_Venta_Boletos.dto.MetricasOrganizadorDTO;
-import com.example.Proyecto_Eventos_Venta_Boletos.model.Asistente;
-import com.example.Proyecto_Eventos_Venta_Boletos.model.Boleto;
-import com.example.Proyecto_Eventos_Venta_Boletos.model.Compra;
-import com.example.Proyecto_Eventos_Venta_Boletos.model.Evento;
-import com.example.Proyecto_Eventos_Venta_Boletos.model.Organizador;
-import com.example.Proyecto_Eventos_Venta_Boletos.repository.AdministradorRepository;
-import com.example.Proyecto_Eventos_Venta_Boletos.repository.AsistenteRepository;
-import com.example.Proyecto_Eventos_Venta_Boletos.repository.BoletoRepository;
-import com.example.Proyecto_Eventos_Venta_Boletos.repository.CompraRepository;
-import com.example.Proyecto_Eventos_Venta_Boletos.repository.EventoRepository;
-import com.example.Proyecto_Eventos_Venta_Boletos.repository.OrganizadorRepository;
+import com.example.Proyecto_Eventos_Venta_Boletos.model.*;
+import com.example.Proyecto_Eventos_Venta_Boletos.repository.*;
 import com.example.Proyecto_Eventos_Venta_Boletos.util.MapaRecinto;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -40,12 +33,14 @@ import java.util.Optional;
 @Service
 public class OrganizadorService {
 
+    @Autowired
     private final OrganizadorRepository organizadorRepository;
     private final EventoRepository eventoRepository;
     private final CompraRepository compraRepository;
     private final BoletoRepository boletoRepository;
     private final AsistenteRepository asistenteRepository;
     private final AdministradorRepository administradorRepository;
+    private final RecintoRepository recintoRepository;
     private final PasswordEncoder passwordEncoder;
     private final ImagenService imagenService;
 
@@ -56,6 +51,7 @@ public class OrganizadorService {
                               BoletoRepository boletoRepository,
                               AsistenteRepository asistenteRepository,
                               AdministradorRepository administradorRepository,
+                              RecintoRepository reintoRepository,
                               PasswordEncoder passwordEncoder,
                               ImagenService imagenService) {
         this.organizadorRepository = organizadorRepository;
@@ -64,6 +60,7 @@ public class OrganizadorService {
         this.boletoRepository = boletoRepository;
         this.asistenteRepository = asistenteRepository;
         this.administradorRepository = administradorRepository;
+        this.recintoRepository = reintoRepository;
         this.passwordEncoder = passwordEncoder;
         this.imagenService = imagenService;
     }
@@ -161,7 +158,89 @@ public class OrganizadorService {
             throw new SecurityException("No tienes permiso para editar este evento");
         }
         evento.getTiposBoleto().size(); // carga los tipos de boleto para la vista
+
+        if(evento.getRecinto() != null) {
+            evento.setNombreRecinto(evento.getRecinto().getNombre());
+            evento.setDireccionRecinto(evento.getRecinto().getDireccion());
+        }
         return evento;
+    }
+
+    private void asociarRecinto(Evento evento, byte[] croquisBytes) {
+        String nombre = evento.getNombreRecinto() != null ? evento.getNombreRecinto().trim() : "";
+
+        String direccion = evento.getDireccionRecinto() != null ? evento.getDireccionRecinto().trim() : "";
+
+        if (nombre.isBlank() && direccion.isBlank()) {
+            return;
+        }
+
+        if (nombre.isBlank() || direccion.isBlank()) {
+            throw new IllegalStateException("Debes proporcionar el nombre y la dirección del recinto.");
+        }
+
+        if (nombre.length() > 70 || direccion.length() > 30) {
+            throw new IllegalStateException("El nombre o la dirección del recinto exceden la longitud permitida.");
+        }
+
+        Optional<Recinto> existente = recintoRepository.findByNombreAndDireccion(nombre, direccion);
+
+        // Si ya existe, reutilizamos su inventario y su croquis.
+        if (existente.isPresent()) {
+            evento.setRecinto(existente.get());
+            return;
+        }
+
+        if (croquisBytes == null || croquisBytes.length == 0) {
+            throw new IllegalStateException("Debes subir el croquis para registrar un recinto nuevo.");
+        }
+
+        Recinto recinto = Recinto.builder()
+                .nombre(nombre)
+                .direccion(direccion)
+                .croquis(croquisBytes)
+                .zonas(new ArrayList<>())
+                .build();
+
+        List<Zona> zonas = new ArrayList<>();
+
+        for (MapaRecinto.Zona zonaMapa : MapaRecinto.ZONAS) {
+
+            Zona zona = Zona.builder()
+                    .recinto(recinto)
+                    .nombreZona(zonaMapa.nombre())
+                    .tipo(TipoZonaENUM.valueOf(zonaMapa.codigo()))
+                    .asientos(new ArrayList<>())
+                    .build();
+
+            List<Asiento> asientos = new ArrayList<>();
+
+            for (int i = 0; i < zonaMapa.filas().size(); i++) {
+
+                int numeroFila = i + 1;
+
+                for (int numero = 1;
+                     numero <= zonaMapa.asientosPorFila();
+                     numero++) {
+
+                    Asiento asiento = Asiento.builder()
+                            .zona(zona)
+                            .fila(numeroFila)
+                            .numero(numero)
+                            .tipo(TipoAsientoENUM.valueOf(zonaMapa.codigo()))
+                            .build();
+
+                    asientos.add(asiento);
+                }
+            }
+            zona.setAsientos(asientos);
+            zonas.add(zona);
+        }
+
+        recinto.setZonas(zonas);
+        recintoRepository.save(recinto);
+        evento.setRecinto(recinto);
+
     }
 
     /** Fila de tipo de boleto tal como llega del Paso 3 del formulario. */
@@ -190,6 +269,8 @@ public class OrganizadorService {
             evento.setDescripcion(datos.getDescripcion());
             evento.setCategoria(datos.getCategoria());
             evento.setLugar(datos.getLugar());
+            evento.setNombreRecinto(datos.getNombreRecinto());
+            evento.setDireccionRecinto(datos.getDireccionRecinto());
             evento.setFechaHoraEvento(datos.getFechaHoraEvento());
             evento.setCapacidad(datos.getCapacidad());
             if (datos.getEstadoEvento() != null) {
@@ -226,9 +307,12 @@ public class OrganizadorService {
             }
             if (croquisFile != null && !croquisFile.isEmpty()) {
                 croquisBytes = croquisFile.getBytes();
-                if (!esImagenValida(croquisBytes)) {
-                    throw new IllegalStateException("El croquis debe ser un archivo JPG, PNG, GIF o WEBP.");
-                }
+            } else if (datos.getCroquis() != null && datos.getCroquis().length > 0) {
+                croquisBytes = datos.getCroquis();
+            }
+
+            if (croquisBytes != null && !esImagenValida(croquisBytes)) {
+                throw new IllegalArgumentException("El croquis debe ser un archivo JPG, PNG, GIF o WEBP.");
             }
         } catch (IOException e) {
             throw new RuntimeException("Error al procesar las imágenes del evento", e);
@@ -244,6 +328,8 @@ public class OrganizadorService {
         if (evento.getCapacidad() == null || evento.getCapacidad() <= 0) {
             evento.setCapacidad(filas.stream().mapToInt(FilaTipo::aforo).sum());
         }
+
+        asociarRecinto(evento, croquisBytes);
 
         List<String> nuevasImagenes = new ArrayList<>();
         List<String> imagenesAnteriores = new ArrayList<>();
@@ -266,7 +352,7 @@ public class OrganizadorService {
                 }
             }
             if (croquisBytes != null) {
-                if (imagenService.isConfigurado()) {
+                if (croquisFile != null && !croquisFile.isEmpty() && imagenService.isConfigurado()) {
                     if (evento.getCroquisPublicId() != null) {
                         imagenesAnteriores.add(evento.getCroquisPublicId());
                     }
@@ -642,6 +728,31 @@ public class OrganizadorService {
         return csv.toString();
     }
 
+    @Transactional
+    public void asociarRecintoAEventoExistente(
+            Long eventoId,
+            Long organizadorId,
+            String nombreRecinto,
+            String direccionRecinto,
+            byte[] croquisBytes) {
+
+        Evento evento = eventoRepository.findById(eventoId).orElseThrow(() -> new IllegalArgumentException("No se encontró el evento."));
+
+        if (evento.getOrganizador() == null || !organizadorId.equals(evento.getOrganizador().getId())) {
+            throw new IllegalStateException("El evento no pertenece a este organizador.");
+        }
+
+        if (evento.getRecinto() != null) {
+            return;
+        }
+
+        evento.setNombreRecinto(nombreRecinto);
+        evento.setDireccionRecinto(direccionRecinto);
+        asociarRecinto(evento, croquisBytes);
+
+        eventoRepository.save(evento);
+    }
+
     private static String celdaCsv(String valor) {
         if (valor == null) return "";
         String texto = valor.replace("\"", "\"\"");
@@ -670,6 +781,8 @@ public class OrganizadorService {
         }
         );
     }
+
+
 
 
 }

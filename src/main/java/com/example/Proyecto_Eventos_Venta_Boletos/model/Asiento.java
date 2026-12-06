@@ -36,8 +36,8 @@ public class Asiento {
     private TipoAsientoENUM tipo;
 
     //LADO INVERSO
-    @OneToOne(mappedBy = "asiento", cascade = CascadeType.ALL)
-    private Boleto boleto;
+    @OneToMany(mappedBy = "asiento")
+    private List<Boleto> boletos;
 
     @Override
     public String toString() {

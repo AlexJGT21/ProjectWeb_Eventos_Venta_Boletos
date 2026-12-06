@@ -44,6 +44,12 @@ public class Evento {
     @Column(name = "lugar", length = 150)
     private String lugar;
 
+    @Transient
+    private String nombreRecinto;
+
+    @Transient
+    private String direccionRecinto;
+
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     @Column(name = "fechaHoraEvento", nullable = false)
     private LocalDateTime fechaHoraEvento;
@@ -90,9 +96,9 @@ public class Evento {
     @JoinColumn(name = "organizador_id", nullable = false)
     private Organizador organizador;
 
-    //@ManyToOne
-    //@JoinColumn(name = "recinto_id", nullable = false)
-    //private Recinto recinto;
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "recinto_id")
+    private Recinto recinto;
 
     // Tipos de boleto configurados por el organizador (sin los boletos ya vendidos)
     public List<Boleto> getTiposBoleto() {

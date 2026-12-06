@@ -15,11 +15,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 
 import javax.imageio.ImageIO;
-import java.awt.BasicStroke;
-import java.awt.Color;
-import java.awt.GradientPaint;
-import java.awt.Graphics2D;
-import java.awt.RenderingHints;
+import java.awt.*;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -98,6 +94,9 @@ public class EventosIniciales implements CommandLineRunner {
                 log.warn("No se pudo crear el evento de prueba «{}»: {}", prueba.nombre(), e.getMessage());
             }
         }
+
+        actualizarRecintoRock(organizador.getId());
+
         if (creados > 0) {
             log.info("Se crearon {} eventos de prueba para {}", creados, CORREO_ORGANIZADOR);
         }
@@ -241,6 +240,109 @@ public class EventosIniciales implements CommandLineRunner {
         } catch (IOException | RuntimeException | LinkageError e) {
             log.warn("No se pudo generar el banner de prueba: {}", e.getMessage());
             return null;
+        }
+    }
+
+    private void actualizarRecintoRock(Long organizadorId) {
+
+        Evento evento = eventoRepository.findByOrganizadorId(organizadorId)
+                .stream()
+                .filter(e -> MapaRecinto.normalizar(e.getNombre())
+                        .equals(MapaRecinto.normalizar("Rock en la Explanada")))
+                .findFirst()
+                .orElse(null);
+
+        if (evento == null) {
+            log.warn("No se encontró Rock en la Explanada para asociar su recinto.");
+            return;
+        }
+
+        try {
+            organizadorService.asociarRecintoAEventoExistente(
+                    evento.getId(),
+                    organizadorId,
+                    "Estadio Konticket",
+                    "Cd. Obregón, Sonora",
+                    generarCroquis()
+            );
+
+            log.info("Se procesó la asociación del recinto de Rock en la Explanada.");
+
+        } catch (RuntimeException e) {
+            log.warn("No se pudo asociar el recinto de Rock en la Explanada: {}",
+                    e.getMessage());
+        }
+    }
+
+    private byte[] generarCroquis() {
+
+        BufferedImage imagen = new BufferedImage(
+                1000, 700, BufferedImage.TYPE_INT_RGB
+        );
+
+        Graphics2D g = imagen.createGraphics();
+
+        try {
+            g.setColor(Color.WHITE);
+            g.fillRect(0, 0, 1000, 700);
+
+            g.setColor(Color.BLACK);
+            g.setFont(new Font("Arial", Font.BOLD, 30));
+            g.drawString("ESTADIO KONTICKET", 330, 55);
+
+            // Escenario
+            g.setColor(new Color(80, 80, 80));
+            g.fillRoundRect(350, 100, 300, 75, 15, 15);
+
+            g.setColor(Color.WHITE);
+            g.setFont(new Font("Arial", Font.BOLD, 22));
+            g.drawString("ESCENARIO", 425, 145);
+
+            // Zona VIP
+            g.setColor(new Color(230, 190, 40));
+            g.fillRoundRect(300, 190, 400, 65, 12, 12);
+
+            g.setColor(Color.BLACK);
+            g.drawString("PALCO VIP", 420, 230);
+
+            // Zona Fan
+            g.setColor(new Color(220, 80, 100));
+            g.fillRoundRect(200, 275, 600, 100, 12, 12);
+
+            g.setColor(Color.WHITE);
+            g.drawString("ZONA FAN", 430, 330);
+
+            // Zona Preferente
+            g.setColor(new Color(60, 130, 210));
+            g.fillRoundRect(100, 395, 800, 65, 12, 12);
+
+            g.setColor(Color.WHITE);
+            g.drawString("PREFERENTE", 420, 435);
+
+            // Zona General
+            g.setColor(new Color(70, 160, 100));
+            g.fillRoundRect(100, 480, 800, 65, 12, 12);
+
+            g.setColor(Color.WHITE);
+            g.drawString("GENERAL", 440, 520);
+
+            // Zona Fan Pie
+            g.setColor(new Color(140, 100, 170));
+            g.fillRoundRect(100, 565, 800, 65, 12, 12);
+
+            g.setColor(Color.WHITE);
+            g.drawString("ZONA FAN PIE", 410, 605);
+
+        } finally {
+            g.dispose();
+        }
+
+        try (ByteArrayOutputStream salida = new ByteArrayOutputStream()) {
+            ImageIO.write(imagen, "jpg", salida);
+            return salida.toByteArray();
+
+        } catch (IOException e) {
+            throw new IllegalStateException("No se pudo generar el croquis.", e);
         }
     }
 }
