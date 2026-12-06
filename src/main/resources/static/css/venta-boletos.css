@@ -1374,3 +1374,10 @@ body {
 .aviso-compartir.visible {
     opacity: 1;
 }
+
+/* Line-up de artistas bajo el título del evento */
+.event-lineup {
+    margin: 0 0 10px;
+    font-size: 1.05rem;
+    opacity: 0.9;
+}

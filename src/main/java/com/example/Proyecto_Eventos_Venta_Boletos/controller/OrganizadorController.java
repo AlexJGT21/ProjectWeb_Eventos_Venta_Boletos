@@ -188,12 +188,13 @@ public class OrganizadorController {
                                  @RequestParam(name = "tipoPrecio", required = false) List<Double> tipoPrecio,
                                  @RequestParam(name = "tipoAforo", required = false) List<Integer> tipoAforo,
                                  @RequestParam(name = "tipoDescripcion", required = false) List<String> tipoDescripcion,
+                                 @RequestParam(name = "artistas", required = false) String artistas,
                                  Principal principal,
                                  RedirectAttributes redirectAttributes) {
         boolean edicion = evento.getId() != null;
         try {
             Evento guardado = organizadorService.procesarYGuardarEvento(evento, imagenFile, croquisFile, organizadorId(principal),
-                    convertirIds(tipoId), tipoNombre, tipoPrecio, tipoAforo, tipoDescripcion);
+                    convertirIds(tipoId), tipoNombre, tipoPrecio, tipoAforo, tipoDescripcion, artistas);
             return edicion
                     ? "redirect:/organizador/panel?eventoActualizado&eventoId=" + guardado.getId()
                     : "redirect:/organizador/panel?eventoCreado";

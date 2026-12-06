@@ -27,8 +27,8 @@ public class Evento {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    //LADO INVERSO
-    @OneToMany(mappedBy = "evento", cascade = CascadeType.ALL)
+    //LADO INVERSO (line-up del evento; orphanRemoval borra el vínculo cuando se quita un artista)
+    @OneToMany(mappedBy = "evento", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ArtistaEvento> artistaEventos;
 
     @Column(name = "nombre", nullable = false, length = 50)
@@ -40,15 +40,9 @@ public class Evento {
     @Column(name = "categoria", nullable = false, length = 50)
     private String categoria;
 
-    // Nombre libre del recinto/lugar del evento (versión simple mientras no se integra Recinto/Zona)
+    // Nombre libre del lugar del evento (lo ve el comprador); el Recinto con sus zonas es aparte
     @Column(name = "lugar", length = 150)
     private String lugar;
-
-    @Transient
-    private String nombreRecinto;
-
-    @Transient
-    private String direccionRecinto;
 
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     @Column(name = "fechaHoraEvento", nullable = false)
@@ -96,9 +90,28 @@ public class Evento {
     @JoinColumn(name = "organizador_id", nullable = false)
     private Organizador organizador;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    // Recinto del catálogo; solo se asigna cuando el evento usa Mapa Numerado (en Entrada General basta "lugar")
+    @ManyToOne
     @JoinColumn(name = "recinto_id")
     private Recinto recinto;
+
+    // Nombres de los artistas del evento, en orden de registro
+    public List<String> getArtistas() {
+        if (artistaEventos == null) return List.of();
+        return artistaEventos.stream()
+                .map(ae -> ae.getArtista() != null ? ae.getArtista().getNombre() : null)
+                .filter(n -> n != null && !n.isBlank())
+                .toList();
+    }
+
+    // "Artista 1, Artista 2" (campo de texto del formulario y subtítulo en la venta de boletos)
+    public String getLineup() {
+        return String.join(", ", getArtistas());
+    }
+
+    public boolean isConArtistas() {
+        return !getArtistas().isEmpty();
+    }
 
     // Tipos de boleto configurados por el organizador (sin los boletos ya vendidos)
     public List<Boleto> getTiposBoleto() {

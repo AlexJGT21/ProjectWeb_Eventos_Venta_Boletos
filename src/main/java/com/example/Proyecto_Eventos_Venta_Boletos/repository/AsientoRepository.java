@@ -12,6 +12,8 @@ import java.util.Optional;
 @Repository
 public interface AsientoRepository extends JpaRepository<Asiento, Long> {
 
+    long countByZonaId(Long zonaId);
+
     Optional<Asiento> findByZonaIdAndFilaAndNumero(Long zonaId, Integer fila, Integer numero);
 
     // Datos mínimos de todos los asientos de un recinto: [asientoId, zonaId, fila, numero].

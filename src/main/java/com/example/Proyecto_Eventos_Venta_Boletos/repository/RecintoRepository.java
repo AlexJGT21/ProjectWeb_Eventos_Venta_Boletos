@@ -9,6 +9,5 @@ import java.util.Optional;
 @Repository
 public interface RecintoRepository extends JpaRepository<Recinto, Long> {
 
-    Optional<Recinto> findByNombreAndDireccion(String nombre, String direccion);
-
+    Optional<Recinto> findFirstByNombre(String nombre);
 }

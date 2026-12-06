@@ -70,6 +70,7 @@
                     <span class="badge-pill badge-gray" th:text="${#strings.toUpperCase(evento.categoria)}">CATEGORÍA</span>
                 </div>
                 <h1 class="event-title" th:text="${evento.nombre}">Nombre del evento</h1>
+                <p class="event-lineup" th:if="${evento.conArtistas}" th:text="'🎶 ' + ${evento.lineup}">🎶 Artistas</p>
                 <div class="event-meta">
                     <span th:text="'📅 ' + ${evento.fechaCompleta} + ' • ' + ${evento.hora} + ' hrs'">📅 Fecha</span>
                     <span th:text="'📍 ' + ${evento.lugar}">📍 Lugar</span>
