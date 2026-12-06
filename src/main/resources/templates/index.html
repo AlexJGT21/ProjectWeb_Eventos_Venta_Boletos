@@ -182,13 +182,12 @@
         <p class="section-subtitle sin-guardados" id="sin-guardados" hidden>
             Ninguno de los eventos de esta lista está guardado. Usa el botón de guardar de cada evento para tenerlo a la mano.
         </p>
-
-        <p th:if="${#lists.isEmpty(eventos)}" class="section-subtitle catalogo-vacio">
-            No encontramos eventos con esos filtros. <a th:href="@{/eventos}">Ver todo el catálogo</a>
+        
+        <p class="section-subtitle catalogo-vacio" id="catalogo-vacio" hidden>
+            No encontramos eventos con esos filtros.
         </p>
-
-        <div class="events-grid">
-
+        
+        <div class="events-grid" id="contenedor-eventos">
             <article class="event-card-item" th:each="evento : ${eventos}" th:data-evento-id="${evento.id}">
 
                 <a class="card-thumb" th:href="@{/venta-boletos(id=${evento.id})}">

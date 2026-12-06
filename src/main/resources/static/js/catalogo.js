@@ -10,7 +10,7 @@
 document.addEventListener('DOMContentLoaded', function () {
     iniciarFiltros();
     iniciarCarrusel();
-    iniciarGuardados();
+    iniciarCatalogoAPI();
 });
 
 // =====================================================================
@@ -37,16 +37,143 @@ function iniciarFiltros() {
         });
         // Al soltar: se aplica el filtro
         controlPrecio.addEventListener('change', function () {
-            formulario.submit();
+            iniciarCatalogoAPI();
         });
     }
 
     // Géneros, fecha y disponibilidad se aplican en cuanto se elige una opción
     formulario.querySelectorAll('input[type="radio"]').forEach(function (opcion) {
         opcion.addEventListener('change', function () {
-            formulario.submit();
+            iniciarCatalogoAPI();
         });
     });
+}
+
+// =====================================================================
+// Catálogo conectado con Konticket-API
+// =====================================================================
+async function iniciarCatalogoAPI() {
+    const contenedor = document.getElementById('contenedor-eventos');
+    const mensajeVacio = document.getElementById('catalogo-vacio');
+
+    if (!contenedor) {
+        return;
+    }
+
+    try {
+        const formulario = document.getElementById('form-filtros');
+        const datos = formulario ? new FormData(formulario) : new FormData();
+        
+        const parametros = new URLSearchParams();
+        
+        parametros.set('categoria', datos.get('categoria') || 'Todos');
+        parametros.set('tiempo', datos.get('tiempo') || 'Todos');
+        parametros.set('precioMax', datos.get('precioMax') || '1500');
+        parametros.set('disponibilidad', datos.get('disponibilidad') || 'Todos');
+        
+        const busqueda = datos.get('q');
+        if (busqueda) {
+            parametros.set('q', busqueda);
+        }
+        
+        const respuesta = await fetch('http://localhost:8080/api/v1/eventos?' + parametros.toString());
+        
+        if (!respuesta.ok) {
+            throw new Error('Error al consultar los eventos: ' + respuesta.status);
+        }
+
+        const eventos = await respuesta.json();
+        
+        console.log('Filtros enviados:', parametros.toString());
+        
+        contenedor.innerHTML = '';
+
+        if (eventos.length === 0) {
+            if (mensajeVacio) {
+                mensajeVacio.hidden = false;
+            }
+            return;
+        }
+
+        if (mensajeVacio) {
+            mensajeVacio.hidden = true;
+        }
+
+        eventos.forEach(function (evento) {
+            const tarjeta = document.createElement('article');
+            tarjeta.className = 'event-card-item';
+            tarjeta.dataset.eventoId = evento.id;
+
+            const estado = evento.conBoletos
+                ? (evento.disponible ? 'DISPONIBLE' : 'AGOTADO')
+                : 'PRÓXIMAMENTE';
+
+            const claseEstado = evento.disponible
+                ? 'badge-pink'
+                : 'badge-disabled';
+
+            const precio = evento.conBoletos
+                ? `<div class="price-box">
+                       <small>Desde</small>
+                       <div class="price-tag">$${Number(evento.precioMinimo).toLocaleString('es-MX', {
+                           minimumFractionDigits: 2,
+                           maximumFractionDigits: 2
+                       })} MXN</div>
+                   </div>`
+                : `<div class="price-box">
+                       <small>Boletos</small>
+                       <div class="price-tag">Próximamente</div>
+                   </div>`;
+
+            const boton = evento.disponible
+                ? `<a href="/venta-boletos?id=${evento.id}" class="btn-action btn-dark">Ver Boletos</a>`
+                : `<span class="btn-action btn-disabled">${estado === 'AGOTADO' ? 'Agotado' : 'Próximamente'}</span>`;
+
+            tarjeta.innerHTML = `
+                <a class="card-thumb" href="/venta-boletos?id=${evento.id}">
+                    <img src="http://localhost:8080/api/v1/eventos/${evento.id}/imagen"
+                         alt="${evento.nombre}"
+                         loading="lazy"
+                         decoding="async">
+                    <span class="badge-status ${claseEstado}">${estado}</span>
+                    <span class="badge-date">${evento.fecha || ''}</span>
+                </a>
+
+                <div class="card-details">
+                    <div class="card-category-row">
+                        <span class="card-category">${evento.categoria || ''}</span>
+                        <span class="card-organizer"></span>
+                        <label class="btn-guardar-tarjeta" title="Guardar evento">
+                            <input type="checkbox"
+                                   class="save-checkbox"
+                                   data-evento-id="${evento.id}"
+                                   aria-label="Guardar evento">
+                        </label>
+                    </div>
+
+                    <h3 class="card-event-title">
+                        <a href="/venta-boletos?id=${evento.id}" class="card-event-link">
+                            ${evento.nombre}
+                        </a>
+                    </h3>
+
+                    <p class="card-venue">${evento.lugar || ''}</p>
+
+                    <div class="card-footer-action">
+                        ${precio}
+                        ${boton}
+                    </div>
+                </div>
+            `;
+
+            contenedor.appendChild(tarjeta);
+        });
+
+        iniciarGuardados();
+
+    } catch (error) {
+        console.error('No fue posible cargar los eventos de la API:', error);
+    }
 }
 
 // =====================================================================
